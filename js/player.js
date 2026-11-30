@@ -573,19 +573,17 @@ function updatePlayerPhysics(delta, playerContainer, visualTiltGroup, camera, ke
     if (keys.KeyS || keys.GamepadMoveBack || keys.GamepadSlowdown) throttle = Math.max(0.0, throttle - 0.55 * delta);
 
     if (isSpaceOrbit) {
-      const thrustMag = isAccelerating ? 52.0 : (throttle * 28.0);
-      if (thrustMag > 0.01) {
-        velocity.addScaledVector(_physForward, thrustMag * delta);
-      }
-      velocity.multiplyScalar(Math.max(0, 1.0 - 0.14 * delta));
-      const maxSpaceSpeed = isAccelerating ? 44.0 : 28.0;
-      if (velocity.length() > maxSpaceSpeed) velocity.setLength(maxSpaceSpeed);
+      const cruiseSpeed = throttle === 0 ? 0 : (6 + throttle * 20);
+      const targetSpeed = isAccelerating ? 44 : cruiseSpeed;
+      _physMoveDir.copy(_physForward).multiplyScalar(targetSpeed);
+      velocity.lerp(_physMoveDir, 2.0 * delta);
     } else {
       const cruiseSpeed = throttle === 0 ? 0 : (5 + throttle * 17);
       const targetSpeed = isAccelerating ? 38 : cruiseSpeed;
       _physMoveDir.copy(_physForward).multiplyScalar(targetSpeed);
       velocity.lerp(_physMoveDir, 3.0 * delta);
     }
+
 
     const targetFov = isAccelerating ? 74 : (58 + throttle * 6);
     if (Math.abs(camera.fov - targetFov) > 0.05) {

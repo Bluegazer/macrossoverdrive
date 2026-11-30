@@ -821,7 +821,6 @@ const clock = new THREE.Clock();
 function animate() {
   const rawDelta = clock.getDelta();
   const clampedDelta = Math.min(rawDelta, 0.05);
-  smoothedDelta = smoothedDelta * 0.8 + clampedDelta * 0.2;
   const delta = (isPaused || !isGameStarted || window.gameControls.isOptionsOpen()) ? 0 : smoothedDelta;
 
 

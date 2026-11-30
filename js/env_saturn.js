@@ -262,6 +262,8 @@ function buildSaturnOrbitEnvironment(scene, targetGroup) {
   buildSaturnRingDustLayer(targetGroup);
 }
 
+let _saturnRingFrameSkip = 0;
+
 function updateSaturnEnvironment(delta) {
   if (saturnPlanetGroup && saturnPlanetGroup.children.length > 0) {
     saturnPlanetGroup.children.at(0).rotation.y += 0.012 * delta;
@@ -273,16 +275,11 @@ function updateSaturnEnvironment(delta) {
   }
 
   if (saturnDustPoints && typeof camera !== 'undefined' && camera) {
-    const posAttr = saturnDustPoints.geometry.attributes.position;
-    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-    for (let i = 0; i < posAttr.count; i++) {
-      let px = posAttr.getX(i), py = posAttr.getY(i), pz = posAttr.getZ(i);
-      if (px - cx > 180) px -= 360; else if (px - cx < -180) px += 360;
-      if (py - cy > 120) py -= 240; else if (py - cy < -120) py += 240;
-      if (pz - cz > 180) pz -= 360; else if (pz - cz < -180) pz += 360;
-      posAttr.setXYZ(i, px, py, pz);
-    }
-    posAttr.needsUpdate = true;
+    saturnDustPoints.position.set(
+      Math.round(camera.position.x / 60) * 60,
+      Math.round((camera.position.y - 38) / 40) * 40,
+      Math.round((camera.position.z - 120) / 60) * 60
+    );
   }
 
   const activeSaturnPos = saturnPlanetGroup ? saturnPlanetGroup.position : SATURN_CENTER;
@@ -297,14 +294,16 @@ function updateSaturnEnvironment(delta) {
     }
   }
 
-  if (saturnRingInstMesh && saturnRingAsteroids.length > 0) {
+  _saturnRingFrameSkip = (_saturnRingFrameSkip + 1) % 3;
+  if (_saturnRingFrameSkip === 0 && saturnRingInstMesh && saturnRingAsteroids.length > 0) {
+    const stepDelta = delta * 3;
     for (let i = 0; i < saturnRingAsteroids.length; i++) {
       const a = saturnRingAsteroids.at(i);
       if (a.isStaticCollider) continue;
 
-      a.angle += a.speed * delta;
-      a.rotX += a.rotSpeed * delta;
-      a.rotY += a.rotSpeed * delta;
+      a.angle += a.speed * stepDelta;
+      a.rotX += a.rotSpeed * stepDelta;
+      a.rotY += a.rotSpeed * stepDelta;
 
       const wp = computeRingWorldPos(a.radius, a.angle, a.yOffset);
       saturnDummy.position.set(wp.x, wp.y, wp.z);
@@ -316,3 +315,4 @@ function updateSaturnEnvironment(delta) {
     saturnRingInstMesh.instanceMatrix.needsUpdate = true;
   }
 }
+
