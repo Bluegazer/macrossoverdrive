@@ -5,8 +5,30 @@
   <title>Macross Overdrive</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="stylesheet" href="./css/style.css" />
-  <script src="./three.min.js"></script>
-  <script src="./GLTFLoader.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three.webgpu.nodes.js",
+        "three/webgpu": "./three.webgpu.nodes.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE_MOD from 'three';
+    import { GLTFLoader } from './GLTFLoader.js?v=2';
+
+    const THREE_GLOBAL = { ...THREE_MOD };
+    THREE_GLOBAL.GLTFLoader = GLTFLoader;
+    if (THREE_MOD.MeshBasicNodeMaterial) THREE_GLOBAL.MeshBasicMaterial = THREE_MOD.MeshBasicNodeMaterial;
+    if (THREE_MOD.MeshStandardNodeMaterial) THREE_GLOBAL.MeshStandardMaterial = THREE_MOD.MeshStandardNodeMaterial;
+    if (THREE_MOD.MeshPhysicalNodeMaterial) THREE_GLOBAL.MeshPhysicalMaterial = THREE_MOD.MeshPhysicalNodeMaterial;
+    if (THREE_MOD.MeshPhongNodeMaterial) THREE_GLOBAL.MeshPhongMaterial = THREE_MOD.MeshPhongNodeMaterial;
+    if (THREE_MOD.MeshToonNodeMaterial) THREE_GLOBAL.MeshToonMaterial = THREE_MOD.MeshToonNodeMaterial;
+    if (THREE_MOD.PointsNodeMaterial) THREE_GLOBAL.PointsMaterial = THREE_MOD.PointsNodeMaterial;
+
+    window.THREE = THREE_GLOBAL;
+    window.dispatchEvent(new Event('three-ready'));
+  </script>
   <script src="./js/peerjs.min.js"></script>
   <link rel="preload" href="./models/sdf1.glb" as="fetch" crossorigin>
   <link rel="preload" href="./models/vf1a.glb" as="fetch" crossorigin>
@@ -374,16 +396,37 @@
   </div>
   <div id="fpsBox" class="hidden">FPS: 60</div>
 
-  <script src="./js/audio.js"></script>
-  <script src="./js/hud.js"></script>
-  <script src="./js/weapons.js"></script>
-  <script src="./js/player.js"></script>
-  <script src="./js/environment.js"></script>
-  <script src="./js/env_saturn.js"></script>
-  <script src="./js/env_macross_interior.js"></script>
-  <script src="./js/controls.js"></script>
-  <script src="./js/multiplayer.js"></script>
-  <script src="./js/i18n.js"></script>
-  <script src="./js/main.js"></script>
+    <script>
+    function loadGameScripts() {
+      const scripts = [
+        './js/audio.js',
+        './js/hud.js',
+        './js/weapons.js',
+        './js/player.js',
+        './js/environment.js',
+        './js/env_saturn.js',
+        './js/env_macross_interior.js',
+        './js/controls.js',
+        './js/multiplayer.js?v=2',
+        './js/i18n.js',
+        './js/main.js'
+      ];
+      let index = 0;
+      function loadNext() {
+        if (index >= scripts.length) return;
+        const s = document.createElement('script');
+        s.src = scripts[index++];
+        s.onload = loadNext;
+        document.body.appendChild(s);
+      }
+      loadNext();
+    }
+
+    if (window.THREE) {
+      loadGameScripts();
+    } else {
+      window.addEventListener('three-ready', loadGameScripts, { once: true });
+    }
+  </script>
 </body>
 </html>
