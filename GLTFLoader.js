@@ -65,8 +65,8 @@ import {
 	SRGBColorSpace,
 	InstancedBufferAttribute
 } from 'three';
-import { toTrianglesDrawMode } from '../utils/BufferGeometryUtils.js';
-import { clone } from '../utils/SkeletonUtils.js';
+import { toTrianglesDrawMode } from './utils/BufferGeometryUtils.js';
+import { clone } from './utils/SkeletonUtils.js';
 
 
 /**
