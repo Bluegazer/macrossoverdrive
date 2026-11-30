@@ -518,29 +518,21 @@ function setupPeerDataChannel(conn) {
     }
   });
   conn.on('data', (pkt) => handleMpPacket(pkt, conn));
-    conn.on('close', () => {
+  conn.on('close', () => {
     if (mpState.isHost) {
-      const deadId = conn._clientId || conn.peer;
+      const deadId = conn.peer;
       mpState.peers.delete(deadId);
       if (!mpState.active) {
         mpState.lobbyPlayers = mpState.lobbyPlayers.filter((p) => p.id !== deadId);
         if (mpState.maxPlayers === 6) broadcastLobbyState();
       } else {
         const rp = mpState.players.get(deadId);
-        if (rp) {
-          rp.hp = 0;
-          rp.alive = false;
-          if (rp.mesh) rp.mesh.visible = false;
-          if (mpState.maxPlayers === 6) {
-            broadcastToPeers({ type: 'STATE', id: deadId, team: rp.team, px: 0, py: -999, pz: 0, qx: 0, qy: 0, qz: 0, qw: 1, mode: 'FIGHTER', hp: 0 });
-          }
-        }
+        if (rp) { rp.hp = 0; rp.alive = false; if (rp.mesh) rp.mesh.visible = false; }
         checkTeamElimination();
       }
     } else if (mpState.active && !mpState.matchEnded) {
       mpState.matchEnded = true;
       mpState.victory = true;
-      mpState.winningTeam = mpState.myTeam;
     }
   });
 }
@@ -566,8 +558,6 @@ function handleMpPacket(pkt, conn) {
     }
     const clientId = pkt.id || conn.peer;
     mpState.peers.set(clientId, conn);
-	conn._clientId = clientId;
-
 
     if (mpState.maxPlayers === 2) {
       mpState.conn = conn;
@@ -957,12 +947,4 @@ function updateMultiplayer(delta, playerContainer) {
   }
 }
 
-window.addEventListener('beforeunload', () => {
-  try { destroyMpConnection(); } catch (e) {}
-});
-
-if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', initMultiplayerUI);
-} else {
-  initMultiplayerUI();
-}
+window.addEventListener('DOMContentLoaded', initMultiplayerUI);
