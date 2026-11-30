@@ -57,7 +57,6 @@ function finalizeStartup() {
   }
 }
 
-
 sharedLoadingManager.onLoad = () => {
   assetsLoaded = true;
   finalizeStartup();
@@ -90,7 +89,7 @@ function detectHardwareProfile() {
 
   if (isDedicated) return { tier: 'HIGH', antialias: true, maxDpr: 1.75 };
   if (isWeakIgpu) return { tier: 'LOW', antialias: false, maxDpr: 1.0 };
-  return { tier: 'MEDIUM', antialias: true, maxDpr: 1.0 };
+  return { tier: 'MEDIUM', antialias: false, maxDpr: 1.0 };
 }
 
 const hwProfile = detectHardwareProfile();
@@ -816,11 +815,15 @@ window.addEventListener('macross:gamepad-frame', event => {
 });
 let fpsFrames = 0;
 let fpsTime = 0;
+let smoothedDelta = 1 / 60;
 const clock = new THREE.Clock();
 
 function animate() {
   const rawDelta = clock.getDelta();
-  const delta = (isPaused || !isGameStarted || window.gameControls.isOptionsOpen()) ? 0 : Math.min(rawDelta, 0.05);
+  const clampedDelta = Math.min(rawDelta, 0.05);
+  smoothedDelta = smoothedDelta * 0.8 + clampedDelta * 0.2;
+  const delta = (isPaused || !isGameStarted || window.gameControls.isOptionsOpen()) ? 0 : smoothedDelta;
+
 
   if (typeof updateDayNightCycle === 'function') {
     updateDayNightCycle(scene, ambientLight, hemiLight, dirLight, manualHourOffset, timeOfDayMode);

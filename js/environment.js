@@ -999,6 +999,7 @@ function loadSDF1Model() {
             }
           });
         }
+
         const posAttr = child.geometry && child.geometry.attributes && child.geometry.attributes.position;
         if (posAttr) {
           const step = Math.max(4, Math.floor(posAttr.count / 5000));
@@ -1014,16 +1015,11 @@ function loadSDF1Model() {
       }
     });
 
-       sdf1AnchorGroup.add(model);
+    sdf1AnchorGroup.add(model);
     window.sdf1LoadedModel = model;
     rebuildSDF1Colliders();
 
     model.visible = true;
-    try {
-      if (typeof renderer !== 'undefined' && renderer && typeof camera !== 'undefined' && typeof scene !== 'undefined') {
-        renderer.compile(model, camera, scene);
-      }
-    } catch (e) {}
   });
 }
 
