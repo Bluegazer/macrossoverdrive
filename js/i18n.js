@@ -419,13 +419,14 @@ function applyTranslations(langCode) {
 
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+function initI18nSystem() {
   const initLang = resolveInitialLang();
   applyTranslations(initLang);
   setTimeout(() => applyTranslations(activeLang), 120);
 
   const langSel = document.getElementById('languageModeSelect');
-  if (langSel) {
+  if (langSel && !langSel.dataset.i18nBound) {
+    langSel.dataset.i18nBound = '1';
     try { langSel.value = localStorage.getItem(I18N_STORAGE_KEY) || 'auto'; } catch (e) {}
     langSel.addEventListener('change', () => {
       const val = langSel.value;
@@ -436,4 +437,10 @@ window.addEventListener('DOMContentLoaded', () => {
       applyTranslations(val === 'auto' ? resolveInitialLang() : val);
     });
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initI18nSystem);
+} else {
+  initI18nSystem();
+}

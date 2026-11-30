@@ -41,19 +41,26 @@ sharedLoadingManager.onProgress = (url, loaded, total) => {
   if (preloadBarEl) preloadBarEl.style.width = pct + '%';
 };
 
-sharedLoadingManager.onLoad = () => {
-  if (preloadTextEl) preloadTextEl.textContent = 'COMPILANDO SHADERS GPU...';
+let isRendererReady = false;
+let assetsLoaded = false;
+
+function finalizeStartup() {
+  if (!isRendererReady || !assetsLoaded) return;
   if (preloadBarEl) preloadBarEl.style.width = '100%';
-  requestAnimationFrame(() => {
-    try { renderer.compile(scene, camera); } catch (e) {}
-    if (preloadBoxEl) preloadBoxEl.style.display = 'none';
-    if (btnStartInitEl) {
-      btnStartInitEl.disabled = false;
-      btnStartInitEl.textContent = (typeof t === 'function') ? t('startBtn') : 'INICIAR MISIÓN';
-      btnStartInitEl.style.opacity = '1';
-      btnStartInitEl.focus({ preventScroll: true });
-    }
-  });
+  renderer.setAnimationLoop(animate);
+  if (preloadBoxEl) preloadBoxEl.style.display = 'none';
+  if (btnStartInitEl) {
+    btnStartInitEl.disabled = false;
+    btnStartInitEl.textContent = (typeof t === 'function') ? t('startBtn') : 'INICIAR MISIÓN';
+    btnStartInitEl.style.opacity = '1';
+    btnStartInitEl.focus({ preventScroll: true });
+  }
+}
+
+
+sharedLoadingManager.onLoad = () => {
+  assetsLoaded = true;
+  finalizeStartup();
 };
 
 function detectHardwareProfile() {
@@ -86,16 +93,14 @@ function detectHardwareProfile() {
   return { tier: 'MEDIUM', antialias: true, maxDpr: 1.0 };
 }
 
-
 const hwProfile = detectHardwareProfile();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 5000);
-const renderer = new THREE.WebGLRenderer({ antialias: hwProfile.antialias, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGPURenderer({ antialias: hwProfile.antialias, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, hwProfile.maxDpr));
 document.body.appendChild(renderer.domElement);
-
-switchEnvironmentMap(scene, 'MAPA_1');
+renderer.toneMappingExposure = 1.35;
 
 const ambientLight = new THREE.AmbientLight(0x7c93ad, 0.56);
 scene.add(ambientLight);
@@ -104,9 +109,6 @@ scene.add(hemiLight);
 const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
 dirLight.position.set(180, 220, 120);
 scene.add(dirLight);
-if (typeof updateDayNightCycle === 'function') {
-  updateDayNightCycle(scene, ambientLight, hemiLight, dirLight, manualHourOffset, timeOfDayMode);
-}
 
 const playerContainer = new THREE.Group();
 playerContainer.position.set(0, 38, 120);
@@ -115,8 +117,22 @@ scene.add(playerContainer);
 const visualTiltGroup = new THREE.Group();
 playerContainer.add(visualTiltGroup);
 
-initWeaponsAndEnemies(scene, playerContainer);
-loadPlayerModel(visualTiltGroup);
+async function initWebGPUScene() {
+  await renderer.init();
+  isRendererReady = true;
+
+  switchEnvironmentMap(scene, 'MAPA_1');
+  if (typeof updateDayNightCycle === 'function') {
+    updateDayNightCycle(scene, ambientLight, hemiLight, dirLight, manualHourOffset, timeOfDayMode);
+  }
+
+  initWeaponsAndEnemies(scene, playerContainer);
+  loadPlayerModel(visualTiltGroup);
+
+  finalizeStartup();
+}
+initWebGPUScene();
+
 
 function startMission() {
   if (isGameStarted) return;
@@ -241,10 +257,11 @@ mapSelectButtons.forEach((btn) => {
     if (selectedMapTitleEl) selectedMapTitleEl.textContent = MAP_TITLES[mapKey] || mapKey;
     if (typeof switchEnvironmentMap === 'function') {
       switchEnvironmentMap(scene, selectedMapId);
-      try { renderer.compile(scene, camera); } catch (e) {}
     }
   });
 });
+
+
 
 function visibleGamepadMenuItems() {
   if (window.gameControls?.isOptionsOpen()) {
@@ -411,6 +428,14 @@ function initCustomOptionSelects() {
     const commitHighlight = () => {
       select.selectedIndex = highlightedIndex;
       select.dispatchEvent(new Event('change', { bubbles: true }));
+      if (select.id === 'languageModeSelect' && typeof applyTranslations === 'function') {
+        const val = select.value;
+        try {
+          if (val === 'auto') localStorage.removeItem('macrossvoxp-lang-v1');
+          else localStorage.setItem('macrossvoxp-lang-v1', val);
+        } catch (e) {}
+        applyTranslations(val === 'auto' ? resolveInitialLang() : val);
+      }
       syncLabels();
       closeMenu(true);
     };
@@ -794,7 +819,6 @@ let fpsTime = 0;
 const clock = new THREE.Clock();
 
 function animate() {
-  requestAnimationFrame(animate);
   const rawDelta = clock.getDelta();
   const delta = (isPaused || !isGameStarted || window.gameControls.isOptionsOpen()) ? 0 : Math.min(rawDelta, 0.05);
 
@@ -877,7 +901,7 @@ function animate() {
   drawDYRLHud(delta, camera, playerContainer, enemies, isPaused);
   renderer.render(scene, camera);
 }
-animate();
+
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
