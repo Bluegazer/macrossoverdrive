@@ -10,18 +10,15 @@
     #touchControlsOverlay {
       position: fixed; inset: 0; pointer-events: none; z-index: 35;
       user-select: none; -webkit-user-select: none; touch-action: none;
-      font-family: 'Conthrax', 'Orbitron', sans-serif;
     }
     #touchControlsOverlay.hidden { display: none !important; }
     #touchRotateNotice {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92); color: #38bdf8;
       display: none; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; z-index: 9999; padding: 24px; pointer-events: auto;
-      font-size: 13px; letter-spacing: 1.5px;
+      font-family: 'Conthrax', 'Orbitron', sans-serif; font-size: 13px; letter-spacing: 1.5px;
     }
-    @media (orientation: portrait) {
-      #touchRotateNotice.active { display: flex; }
-    }
+    @media (orientation: portrait) { #touchRotateNotice.active { display: flex; } }
     @media (max-height: 520px) {
       #startScreen .start-box {
         transform: scale(0.72); transform-origin: center center;
@@ -31,170 +28,164 @@
         max-height: 92vh !important; overflow-y: auto !important; padding: 12px 16px !important;
       }
     }
-    .tc-zone-left {
-      position: absolute;
-      left: 22px;
-      bottom: 118px;
-      width: 132px;
-      height: 132px;
-      border-radius: 50%;
-      background: rgba(6, 12, 24, 0.42);
-      border: 1.8px solid rgba(56, 189, 248, 0.55);
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
-      pointer-events: auto;
+    #tcFloatArea {
+      position: absolute; left: 15px; top: 168px; width: 44%; bottom: 136px; pointer-events: auto;
     }
-    .tc-stick-knob {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 52px;
-      height: 52px;
-      margin-left: -26px;
-      margin-top: -26px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(56, 189, 248, 0.78) 0%, rgba(14, 165, 233, 0.35) 100%);
-      border: 1.5px solid #bae6fd;
+    #tcStickRing {
+      position: fixed; width: 96px; height: 96px; margin-left: -48px; margin-top: -48px;
+      border-radius: 50%; border: 1.5px solid rgba(56, 189, 248, 0.55);
+      background: rgba(6, 12, 24, 0.25); pointer-events: none; opacity: 0; transition: opacity 0.12s;
+    }
+    #tcStickRing.visible { opacity: 1; }
+    #tcStickKnob {
+      position: absolute; left: 50%; top: 50%; width: 36px; height: 36px;
+      margin-left: -18px; margin-top: -18px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.72) 0%, rgba(14, 165, 233, 0.25) 100%);
+      border: 1.2px solid #bae6fd;
+    }
+    #tcThrottleRail {
+      position: absolute; left: 15px; bottom: 113px; width: 305px; height: 18px;
+      border-radius: 9px; background: rgba(6, 12, 24, 0.34);
+      border: 1px solid rgba(56, 189, 248, 0.42); pointer-events: auto; opacity: 0.48;
+      box-sizing: border-box;
+    }
+    #tcThrottleRail.is-pressed { opacity: 0.92; border-color: #38bdf8; }
+    #tcThrottleThumb {
+      position: absolute; top: 2px; bottom: 2px; left: 50%; width: 28px; margin-left: -14px;
+      border-radius: 7px; background: rgba(56, 189, 248, 0.62); border: 1px solid #e0f2fe;
       pointer-events: none;
     }
-    .tc-btn {
-      position: absolute;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(6, 12, 24, 0.56);
-      border: 1.5px solid rgba(56, 189, 248, 0.65);
-      color: #e0f2fe;
-      border-radius: 10px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
+    .tc-icon-btn {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; aspect-ratio: 1 / 1; flex-shrink: 0; box-sizing: border-box;
+      background: rgba(6, 12, 24, 0.36);
+      border: 1.3px solid rgba(56, 189, 248, 0.52); color: #e0f2fe;
+      pointer-events: auto; opacity: 0.45; padding: 0;
+      transition: transform 0.06s, opacity 0.1s, background 0.1s;
+    }
+    .tc-icon-btn svg { width: 56%; height: 56%; pointer-events: none; }
+    .tc-icon-btn:active, .tc-icon-btn.is-pressed {
+      transform: scale(0.91); opacity: 0.95;
+      background: rgba(56, 189, 248, 0.34); border-color: #ffffff;
+    }
+    #tcRightCol {
+      position: absolute; right: 171px; bottom: 58px;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
       pointer-events: auto;
-      box-shadow: 0 0 10px rgba(2, 6, 23, 0.65);
-      transition: transform 0.05s, background 0.08s;
     }
-    .tc-btn:active, .tc-btn.is-pressed {
-      transform: scale(0.93);
-      background: rgba(56, 189, 248, 0.38);
-      border-color: #ffffff;
+    #tcRightCol.sim-layout {
+      flex-direction: row; bottom: 58px; right: 171px; gap: 8px;
     }
-    .tc-btn.is-mode-active {
-      background: rgba(34, 197, 94, 0.34);
-      border-color: #4ade80;
-      color: #dcfce7;
+    #tcRightCol .tc-icon-btn { width: 32px; height: 32px; }
+    #tcRightCol #tcBtnGun {
+      width: 38px; height: 38px;
+      border-color: rgba(250, 204, 21, 0.78); color: #fef08a;
     }
-    #tcBtnGun {
-      right: 175px; bottom: 66px; width: 68px; height: 68px;
-      border-radius: 50%; border-color: #facc15; color: #fef08a; font-size: 11px;
+    #tcBtnMsl { border-color: rgba(248, 113, 113, 0.75); color: #fecaca; }
+    #tcBtnTurbo { border-color: rgba(251, 146, 60, 0.75); color: #fed7aa; }
+    #tcBtnMode { border-color: rgba(74, 222, 128, 0.75); color: #bbf7d0; }
+    #tcTopLeftBar {
+      position: absolute; left: 15px; top: 132px;
+      display: flex; gap: 8px; pointer-events: auto;
+      transition: top 0.15s ease;
     }
-    #tcBtnMsl {
-      right: 254px; bottom: 84px; width: 60px; height: 60px;
-      border-radius: 50%; border-color: #ef4444; color: #fecaca; font-size: 11px;
-    }
-    #tcBtnTurbo {
-      right: 178px; bottom: 146px; width: 62px; height: 36px;
-      border-color: #f97316; color: #fed7aa;
-    }
-    #tcBtnMslType {
-      right: 254px; bottom: 154px; width: 58px; height: 32px; font-size: 9px;
-    }
-    #tcBtnThrUp {
-      left: 168px; bottom: 194px; width: 48px; height: 44px; font-size: 13px;
-    }
-    #tcBtnThrDown {
-      left: 168px; bottom: 138px; width: 48px; height: 44px; font-size: 13px;
-    }
-    #tcModeBar {
-      position: absolute; left: 16px; top: 72px; display: flex; gap: 6px; pointer-events: auto;
-    }
-    #tcModeBar .tc-btn { position: relative; width: 42px; height: 32px; font-size: 11px; }
-    #tcSysBar {
-      position: absolute; left: 162px; top: 72px; display: flex; gap: 6px; pointer-events: auto;
-    }
-    #tcSysBar .tc-btn { position: relative; padding: 0 9px; height: 32px; font-size: 9px; }
+    #tcTopLeftBar .tc-icon-btn { width: 30px; height: 30px; }
   `;
   document.head.appendChild(style);
 
+  const SVG_ICONS = {
+    gun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    msl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4l6 6-9 9-4 1 1-4 9-9z"/><path d="M15 3l6 6"/><path d="M5 19l-2 2"/></svg>',
+    pod: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>',
+    turbo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>',
+    chaff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/></svg>',
+    rev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>',
+    melee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 3.5L20.5 9.5L9 21H3V15L14.5 3.5Z"/><line x1="12" y1="6" x2="18" y2="12"/></svg>',
+    track: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 12 12 22 2 12 12 2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+    FIGHTER: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 15 10 22 15 15 16 14 21 12 19 10 21 9 16 2 15 9 10 12 2"/></svg>',
+    GERWALK: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 9h14l3 3-4 2H6L4 9z"/><path d="M9 14l-2 6h3M14 14l2 6h3"/></svg>',
+    BATTROID: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M7 8h10l1 6H6l1-6z"/><path d="M8 14l-1 7M16 14l1 7M5 9l-2 5M19 9l2 5"/></svg>'
+  };
+
   const rotateNotice = document.createElement('div');
   rotateNotice.id = 'touchRotateNotice';
-  rotateNotice.innerHTML = '<div style="font-size:26px;margin-bottom:10px;">📱↻</div><div>GIRA EL DISPOSITIVO A HORIZONTAL<br><span style="font-size:10px;color:#94a3b8;">LANDSCAPE MODE REQUIRED</span></div>';
+  rotateNotice.innerHTML = '<div style="font-size:26px;margin-bottom:10px;">📱↻</div><div>GIRA EL DISPOSITIVO A HORIZONTAL</div>';
   document.body.appendChild(rotateNotice);
 
   const overlay = document.createElement('div');
   overlay.id = 'touchControlsOverlay';
   overlay.className = 'hidden';
   overlay.innerHTML = `
-    <div id="tcModeBar">
-      <button type="button" class="tc-btn" id="tcModeF">F</button>
-      <button type="button" class="tc-btn" id="tcModeG">G</button>
-      <button type="button" class="tc-btn" id="tcModeB">B</button>
+    <div id="tcTopLeftBar">
+      <button type="button" class="tc-icon-btn" id="tcBtnCtx">${SVG_ICONS.chaff}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnRev">${SVG_ICONS.rev}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnPod">${SVG_ICONS.pod}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnTrack" style="display:none">${SVG_ICONS.track}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnPause">${SVG_ICONS.pause}</button>
     </div>
-    <div id="tcSysBar">
-      <button type="button" class="tc-btn" id="tcBtnChaff">CHAFF</button>
-      <button type="button" class="tc-btn" id="tcBtnRev">REV</button>
-      <button type="button" class="tc-btn" id="tcBtnMelee">MELEE</button>
-      <button type="button" class="tc-btn" id="tcBtnStop">STOP</button>
-      <button type="button" class="tc-btn" id="tcBtnPause">II</button>
+    <div id="tcThrottleRail"><div id="tcThrottleThumb"></div></div>
+    <div id="tcFloatArea"></div>
+    <div id="tcStickRing"><div id="tcStickKnob"></div></div>
+    <div id="tcRightCol">
+      <button type="button" class="tc-icon-btn" id="tcBtnTurbo">${SVG_ICONS.turbo}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnGun">${SVG_ICONS.gun}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnMsl">${SVG_ICONS.msl}</button>
+      <button type="button" class="tc-icon-btn" id="tcBtnMode">${SVG_ICONS.FIGHTER}</button>
     </div>
-    <div class="tc-zone-left" id="tcStickZone">
-      <div class="tc-stick-knob" id="tcStickKnob"></div>
-    </div>
-    <button type="button" class="tc-btn" id="tcBtnThrUp">▲</button>
-    <button type="button" class="tc-btn" id="tcBtnThrDown">▼</button>
-    <button type="button" class="tc-btn" id="tcBtnTurbo">TURBO</button>
-    <button type="button" class="tc-btn" id="tcBtnMslType">POD</button>
-    <button type="button" class="tc-btn" id="tcBtnMsl">MSL</button>
-    <button type="button" class="tc-btn" id="tcBtnGun">GUN</button>
   `;
   document.body.appendChild(overlay);
-  const stickZone = document.getElementById('tcStickZone');
+  const floatArea = document.getElementById('tcFloatArea');
+  const stickRing = document.getElementById('tcStickRing');
   const stickKnob = document.getElementById('tcStickKnob');
+  const thrRail = document.getElementById('tcThrottleRail');
+  const thrThumb = document.getElementById('tcThrottleThumb');
+
   let activeStickPointer = null;
+  let stickOriginX = 0;
+  let stickOriginY = 0;
   let stickNormX = 0;
   let stickNormY = 0;
+  let thrNormX = 0;
 
-  const heldState = {
-    gun: false, msl: false, turbo: false,
-    thrUp: false, thrDown: false, rev: false, stop: false
-  };
+  const heldState = { gun: false, msl: false, turbo: false, rev: false };
 
-  function applyStickKeys(nx, ny) {
+  function applyAxisKeys() {
     if (typeof keys === 'undefined') return;
     const mode = (typeof currentMode !== 'undefined') ? currentMode : 'FIGHTER';
     const dead = 0.22;
+    const thrDead = 0.22;
 
     keys.ArrowLeft = false;
     keys.ArrowRight = false;
-    keys.ArrowUp = heldState.thrUp && mode !== 'FIGHTER';
-    keys.ArrowDown = heldState.thrDown && mode !== 'FIGHTER';
+    keys.ArrowUp = (mode !== 'FIGHTER') && (thrNormX > thrDead);
+    keys.ArrowDown = (mode !== 'FIGHTER') && (thrNormX < -thrDead);
     keys.KeyA = false;
     keys.KeyD = false;
-    keys.KeyW = heldState.thrUp && mode === 'FIGHTER';
-    keys.KeyS = heldState.thrDown && mode === 'FIGHTER';
+    keys.KeyW = (mode === 'FIGHTER') && (thrNormX > thrDead);
+    keys.KeyS = (mode === 'FIGHTER') && (thrNormX < -thrDead);
 
     if (mode === 'FIGHTER') {
-      if (nx < -dead) {
+      if (stickNormX < -dead) {
         keys.ArrowLeft = true;
-        if (nx < -0.68) keys.KeyA = true;
-      } else if (nx > dead) {
+        if (stickNormX < -0.68) keys.KeyA = true;
+      } else if (stickNormX > dead) {
         keys.ArrowRight = true;
-        if (nx > 0.68) keys.KeyD = true;
+        if (stickNormX > 0.68) keys.KeyD = true;
       }
-      if (ny < -dead) keys.ArrowDown = true;
-      else if (ny > dead) keys.ArrowUp = true;
+      if (stickNormY < -dead) keys.ArrowDown = true;
+      else if (stickNormY > dead) keys.ArrowUp = true;
     } else {
-      if (nx < -dead) keys.KeyA = true;
-      else if (nx > dead) keys.KeyD = true;
-      if (ny < -dead) keys.KeyW = true;
-      else if (ny > dead) keys.KeyS = true;
+      if (stickNormX < -dead) keys.KeyA = true;
+      else if (stickNormX > dead) keys.KeyD = true;
+      if (stickNormY < -dead) keys.KeyW = true;
+      else if (stickNormY > dead) keys.KeyS = true;
     }
   }
-  function updateStickFromEvent(e) {
-    const rect = stickZone.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    const maxR = rect.width * 0.42;
-    let dx = e.clientX - cx;
-    let dy = e.clientY - cy;
+  function updateFloatStick(e) {
+    const maxR = 40;
+    let dx = e.clientX - stickOriginX;
+    let dy = e.clientY - stickOriginY;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) {
       dx = (dx / dist) * maxR;
@@ -203,48 +194,70 @@
     stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
     stickNormX = dx / maxR;
     stickNormY = dy / maxR;
-    applyStickKeys(stickNormX, stickNormY);
+    applyAxisKeys();
   }
 
   function resetStick() {
     activeStickPointer = null;
     stickNormX = 0;
     stickNormY = 0;
+    stickRing.classList.remove('visible');
     stickKnob.style.transform = 'translate(0px, 0px)';
-    applyStickKeys(0, 0);
+    applyAxisKeys();
   }
 
-  stickZone.addEventListener('pointerdown', (e) => {
+  floatArea.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     activeStickPointer = e.pointerId;
-    stickZone.setPointerCapture(e.pointerId);
-    updateStickFromEvent(e);
+    stickOriginX = e.clientX;
+    stickOriginY = e.clientY;
+    stickRing.style.left = `${stickOriginX}px`;
+    stickRing.style.top = `${stickOriginY}px`;
+    stickRing.classList.add('visible');
+    floatArea.setPointerCapture(e.pointerId);
+    updateFloatStick(e);
   });
-  stickZone.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== activeStickPointer) return;
-    e.preventDefault();
-    updateStickFromEvent(e);
+  floatArea.addEventListener('pointermove', (e) => {
+    if (e.pointerId === activeStickPointer) { e.preventDefault(); updateFloatStick(e); }
   });
-  const endStick = (e) => {
-    if (e.pointerId !== activeStickPointer) return;
-    resetStick();
+  const endStick = (e) => { if (e.pointerId === activeStickPointer) resetStick(); };
+  floatArea.addEventListener('pointerup', endStick);
+  floatArea.addEventListener('pointercancel', endStick);
+
+  let thrPointer = null;
+  function updateThrottleRail(e) {
+    const rect = thrRail.getBoundingClientRect();
+    const rel = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    thrNormX = (rel - 0.5) * 2;
+    thrThumb.style.left = `${rel * 100}%`;
+    applyAxisKeys();
+  }
+  thrRail.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); thrPointer = e.pointerId;
+    thrRail.setPointerCapture(e.pointerId); thrRail.classList.add('is-pressed');
+    updateThrottleRail(e);
+  });
+  thrRail.addEventListener('pointermove', (e) => {
+    if (e.pointerId === thrPointer) { e.preventDefault(); updateThrottleRail(e); }
+  });
+  const endThr = (e) => {
+    if (e.pointerId !== thrPointer) return;
+    thrPointer = null; thrNormX = 0; thrThumb.style.left = '50%';
+    thrRail.classList.remove('is-pressed'); applyAxisKeys();
   };
-  stickZone.addEventListener('pointerup', endStick);
-  stickZone.addEventListener('pointercancel', endStick);
+  thrRail.addEventListener('pointerup', endThr);
+  thrRail.addEventListener('pointercancel', endThr);
   function bindHoldButton(el, onDown, onUp) {
     if (!el) return;
     let pid = null;
     el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      pid = e.pointerId;
-      el.setPointerCapture(e.pointerId);
-      el.classList.add('is-pressed');
+      e.preventDefault(); pid = e.pointerId;
+      el.setPointerCapture(e.pointerId); el.classList.add('is-pressed');
       onDown();
     });
     const release = (e) => {
       if (pid !== null && e.pointerId !== pid) return;
-      pid = null;
-      el.classList.remove('is-pressed');
+      pid = null; el.classList.remove('is-pressed');
       onUp();
     };
     el.addEventListener('pointerup', release);
@@ -283,43 +296,19 @@
     () => {
       heldState.turbo = true;
       const mode = (typeof currentMode !== 'undefined') ? currentMode : 'FIGHTER';
-      if (mode === 'BATTROID' && typeof triggerBattroidImpulse === 'function' && typeof keys !== 'undefined') triggerBattroidImpulse(keys);
-      else if (typeof startAcceleration === 'function') startAcceleration();
+      if (mode === 'BATTROID' && typeof triggerBattroidImpulse === 'function' && typeof keys !== 'undefined') {
+        triggerBattroidImpulse(keys);
+      } else if (typeof startAcceleration === 'function') {
+        startAcceleration();
+      }
     },
     () => { heldState.turbo = false; if (typeof stopAcceleration === 'function') stopAcceleration(); }
-  );
-
-  bindHoldButton(
-    document.getElementById('tcBtnThrUp'),
-    () => { heldState.thrUp = true; applyStickKeys(stickNormX, stickNormY); },
-    () => { heldState.thrUp = false; applyStickKeys(stickNormX, stickNormY); }
-  );
-
-  bindHoldButton(
-    document.getElementById('tcBtnThrDown'),
-    () => { heldState.thrDown = true; applyStickKeys(stickNormX, stickNormY); },
-    () => { heldState.thrDown = false; applyStickKeys(stickNormX, stickNormY); }
   );
 
   bindHoldButton(
     document.getElementById('tcBtnRev'),
     () => { heldState.rev = true; if (typeof startReverseGerwalk === 'function') startReverseGerwalk(); },
     () => { heldState.rev = false; if (typeof stopReverseGerwalk === 'function') stopReverseGerwalk(); }
-  );
-
-  bindHoldButton(
-    document.getElementById('tcBtnStop'),
-    () => {
-      heldState.stop = true;
-      if (typeof keyboardHeldActions !== 'undefined') keyboardHeldActions.add('brake');
-      if (typeof keys !== 'undefined') keys.KeyX = true;
-      if (typeof triggerFullStop === 'function') triggerFullStop();
-    },
-    () => {
-      heldState.stop = false;
-      if (typeof keyboardHeldActions !== 'undefined') keyboardHeldActions.delete('brake');
-      if (typeof keys !== 'undefined') keys.KeyX = false;
-    }
   );
 
   const bindTap = (id, fn) => {
@@ -330,16 +319,34 @@
       setTimeout(() => el.classList.remove('is-pressed'), 120);
     });
   };
-  bindTap('tcModeF', () => { if (typeof transformTo === 'function') transformTo('FIGHTER'); });
-  bindTap('tcModeG', () => { if (typeof transformTo === 'function') transformTo('GERWALK'); });
-  bindTap('tcModeB', () => { if (typeof transformTo === 'function') transformTo('BATTROID'); });
-  bindTap('tcBtnMslType', () => { if (typeof cycleMissileType === 'function') cycleMissileType(); });
-  bindTap('tcBtnChaff', () => { if (typeof deployChaff === 'function' && typeof scene !== 'undefined' && typeof playerContainer !== 'undefined') deployChaff(scene, playerContainer); });
-  bindTap('tcBtnMelee', () => { if (typeof triggerGunpodMelee === 'function') triggerGunpodMelee(); });
+
+  bindTap('tcBtnMode', () => {
+    if (typeof transformTo !== 'function') return;
+    const m = (typeof currentMode !== 'undefined') ? currentMode : 'FIGHTER';
+    const next = m === 'FIGHTER' ? 'GERWALK' : (m === 'GERWALK' ? 'BATTROID' : 'FIGHTER');
+    transformTo(next);
+  });
+
+  bindTap('tcBtnCtx', () => {
+    const m = (typeof currentMode !== 'undefined') ? currentMode : 'FIGHTER';
+    if (m === 'FIGHTER') {
+      if (typeof deployChaff === 'function' && typeof scene !== 'undefined' && typeof playerContainer !== 'undefined') {
+        deployChaff(scene, playerContainer);
+      }
+    } else if (m === 'BATTROID' && typeof triggerGunpodMelee === 'function') {
+      triggerGunpodMelee();
+    }
+  });
+
+  bindTap('tcBtnPod', () => { if (typeof cycleMissileType === 'function') cycleMissileType(); });
+  bindTap('tcBtnTrack', () => { if (typeof cycleBattroidTracking === 'function') cycleBattroidTracking(); });
   bindTap('tcBtnPause', () => { if (typeof togglePause === 'function') togglePause(); });
-  const btnF = document.getElementById('tcModeF');
-  const btnG = document.getElementById('tcModeG');
-  const btnB = document.getElementById('tcModeB');
+  const btnMode = document.getElementById('tcBtnMode');
+  const btnCtx = document.getElementById('tcBtnCtx');
+  const btnTrack = document.getElementById('tcBtnTrack');
+  const topLeftBar = document.getElementById('tcTopLeftBar');
+  const rightCol = document.getElementById('tcRightCol');
+  let lastIconMode = '';
 
   function hasActiveGamepad() {
     if (!navigator.getGamepads) return false;
@@ -363,10 +370,20 @@
     rotateNotice.classList.toggle('active', started && !paused && !optionsOpen);
 
     if (shouldShow) {
+      const isArcade = (typeof hudStyleMode !== 'undefined' && hudStyleMode === 'ARCADE');
+      if (topLeftBar) topLeftBar.style.top = isArcade ? '15px' : '132px';
+      if (rightCol) rightCol.classList.toggle('sim-layout', !isArcade);
+
       const m = (typeof currentMode !== 'undefined') ? currentMode : 'FIGHTER';
-      if (btnF) btnF.classList.toggle('is-mode-active', m === 'FIGHTER');
-      if (btnG) btnG.classList.toggle('is-mode-active', m === 'GERWALK');
-      if (btnB) btnB.classList.toggle('is-mode-active', m === 'BATTROID');
+      if (m !== lastIconMode) {
+        if (btnMode && SVG_ICONS[m]) btnMode.innerHTML = SVG_ICONS[m];
+        if (btnCtx) {
+          btnCtx.style.display = (m === 'GERWALK') ? 'none' : 'flex';
+          btnCtx.innerHTML = (m === 'FIGHTER') ? SVG_ICONS.chaff : SVG_ICONS.melee;
+        }
+        if (btnTrack) btnTrack.style.display = (m === 'BATTROID') ? 'flex' : 'none';
+        lastIconMode = m;
+      }
     } else if (activeStickPointer !== null) {
       resetStick();
     }
