@@ -230,26 +230,100 @@ const I18N_ACTIONS = {
   menuAfterDefeat: { es: 'Menú tras derrota', en: 'Menu After Defeat', zh: '战败后返回菜单', ja: '撃墜後にメニューへ' }
 };
 let activeLang = 'es';
+const NATIVE_LANGS = new Set(['es', 'en', 'zh', 'ja']);
+const AUTO_DICT_PREFIX = 'macrossvoxp-auto-dict-v1-';
+const autoTranslatingLangs = new Set();
+
+function detectBrowserLangCode() {
+  const raw = (navigator.language || 'en').toLowerCase().trim();
+  const base = raw.split('-')[0];
+  return /^[a-z]{2,3}$/.test(base) ? base : 'en';
+}
+
+function loadCachedAutoDict(langCode) {
+  if (!langCode || NATIVE_LANGS.has(langCode)) return false;
+  try {
+    const raw = localStorage.getItem(AUTO_DICT_PREFIX + langCode);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.dict) {
+      I18N_DICT[langCode] = parsed.dict;
+      if (parsed.actions) {
+        Object.keys(parsed.actions).forEach((act) => {
+          if (I18N_ACTIONS[act]) I18N_ACTIONS[act][langCode] = parsed.actions[act];
+        });
+      }
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
 
 function resolveInitialLang() {
   try {
     const saved = localStorage.getItem(I18N_STORAGE_KEY);
-    if (saved && I18N_DICT[saved]) return saved;
+    if (saved && NATIVE_LANGS.has(saved)) return saved;
   } catch (e) {}
-  const nav = (navigator.language || 'en').toLowerCase();
-  if (nav.startsWith('es')) return 'es';
-  if (nav.startsWith('zh')) return 'zh';
-  if (nav.startsWith('ja')) return 'ja';
-  return 'en';
+  const browserLang = detectBrowserLangCode();
+  if (NATIVE_LANGS.has(browserLang)) return browserLang;
+  loadCachedAutoDict(browserLang);
+  return browserLang;
+}
+async function translateBatchToLang(texts, targetLang) {
+  const sep = '\n|||\n';
+  const host = 'https://translate.' + 'googleapis.com';
+  const url = `${host}/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(texts.join(sep))}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  const full = Array.isArray(data?.[0]) ? data[0].map((part) => part[0] || '').join('') : '';
+  return full.split(/\s*\|\|\|\s*/);
+}
+
+async function ensureAutoTranslation(targetLang) {
+  if (!targetLang || NATIVE_LANGS.has(targetLang)) return;
+  if (loadCachedAutoDict(targetLang) || autoTranslatingLangs.has(targetLang)) return;
+  autoTranslatingLangs.add(targetLang);
+  try {
+    const dictKeys = Object.keys(I18N_DICT.en);
+    const dictValues = dictKeys.map((k) => I18N_DICT.en[k]);
+    const actKeys = Object.keys(I18N_ACTIONS);
+    const actValues = actKeys.map((k) => I18N_ACTIONS[k].en || '');
+
+    const [trDictVals, trActVals] = await Promise.all([
+      translateBatchToLang(dictValues, targetLang),
+      translateBatchToLang(actValues, targetLang)
+    ]);
+
+    const newDict = {};
+    dictKeys.forEach((k, i) => { newDict[k] = (trDictVals[i] && trDictVals[i].trim()) || I18N_DICT.en[k]; });
+    const newActs = {};
+    actKeys.forEach((k, i) => {
+      const val = (trActVals[i] && trActVals[i].trim()) || I18N_ACTIONS[k].en;
+      newActs[k] = val;
+      I18N_ACTIONS[k][targetLang] = val;
+    });
+
+    I18N_DICT[targetLang] = newDict;
+    try { localStorage.setItem(AUTO_DICT_PREFIX + targetLang, JSON.stringify({ dict: newDict, actions: newActs })); } catch (e) {}
+    if (activeLang === targetLang) applyTranslations(targetLang);
+  } catch (e) {
+  } finally {
+    autoTranslatingLangs.delete(targetLang);
+  }
 }
 
 function t(key) {
-  return (I18N_DICT[activeLang] && I18N_DICT[activeLang][key]) || I18N_DICT.es[key] || key;
+  return (I18N_DICT[activeLang] && I18N_DICT[activeLang][key]) || I18N_DICT.en[key] || I18N_DICT.es[key] || key;
 }
 
 function applyTranslations(langCode) {
-  activeLang = I18N_DICT[langCode] ? langCode : resolveInitialLang();
+  const chosen = langCode || resolveInitialLang();
+  activeLang = chosen;
   document.documentElement.lang = activeLang;
+  if (!NATIVE_LANGS.has(activeLang) && !I18N_DICT[activeLang]) {
+    ensureAutoTranslation(activeLang);
+  }
 
   if (typeof MAP_TITLES !== 'undefined') {
     MAP_TITLES.MAPA_1 = t('map1');
@@ -369,7 +443,10 @@ function applyTranslations(langCode) {
   setTxt('i18nSectionHelp', 'langHelp');
   setTxt('i18nSelectLabel', 'langLabel');
   const langSel = document.getElementById('languageModeSelect');
-  if (langSel && langSel.options.length >= 1) langSel.options[0].textContent = t('langAuto');
+  if (langSel && langSel.options.length >= 1) {
+    const det = detectBrowserLangCode().toUpperCase();
+    langSel.options[0].textContent = `${t('langAuto')} [${det}]`;
+  }
 
   const gameTitles = document.querySelectorAll('#gameOptions .options-section-title');
   const gameHelps = document.querySelectorAll('#gameOptions .options-help');
