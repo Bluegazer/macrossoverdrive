@@ -1,0 +1,152 @@
+(() => {
+  const NAMESPACE = 'macross-overdrive-v1';
+  const TRACKED_COUNTRIES = [
+    'AR', 'MX', 'CL', 'ES', 'US', 'BR', 'CO', 'PE', 'UY', 'VE',
+    'EC', 'BO', 'PY', 'CR', 'PA', 'GT', 'JP', 'CA', 'GB', 'FR',
+    'DE', 'IT', 'KR', 'AU', 'PH', 'ID', 'TH', 'TW', 'CN', 'RU'
+  ];
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #startScreen {
+      flex-direction: column !important;
+      gap: 12px;
+    }
+    #visitCounterBox {
+      padding: 10px 18px;
+      width: 92%;
+      max-width: 440px;
+      background: rgba(6, 12, 24, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      border-radius: 8px;
+      box-shadow: 0 0 18px rgba(2, 132, 199, 0.28);
+      font-family: 'Conthrax', 'Orbitron', sans-serif;
+      color: #e0f2fe;
+      box-sizing: border-box;
+      z-index: 2;
+    }
+    @media (max-height: 520px) {
+      #visitCounterBox {
+        transform: scale(0.75);
+        margin-top: -28px;
+      }
+    }
+    .vc-header {
+      font-size: 9.5px;
+      letter-spacing: 1.5px;
+      color: #38bdf8;
+      text-align: center;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+      padding-bottom: 4px;
+    }
+    .vc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      padding: 2.5px 6px;
+    }
+    .vc-rank { color: #94a3b8; width: 26px; font-weight: 700; }
+    .vc-rank.top1 { color: #facc15; }
+    .vc-rank.top2 { color: #e2e8f0; }
+    .vc-rank.top3 { color: #fb923c; }
+    .vc-country { flex: 1; text-align: left; letter-spacing: 0.8px; }
+    .vc-count { color: #4ade80; font-weight: 700; }
+    .vc-loading { font-size: 9px; color: #64748b; text-align: center; padding: 3px 0; }
+  `;
+  document.head.appendChild(style);
+
+  const startScreen = document.getElementById('startScreen');
+  if (!startScreen) return;
+
+  const box = document.createElement('div');
+  box.id = 'visitCounterBox';
+  box.innerHTML = `
+    <div class="vc-header">GLOBAL TRAFFIC // TOP 3 REGIONS</div>
+    <div id="vcList"><div class="vc-loading">SCANNING TELEMETRY...</div></div>
+  `;
+  startScreen.appendChild(box);
+  const regionNames = (typeof Intl !== 'undefined' && Intl.DisplayNames)
+    ? new Intl.DisplayNames(['en'], { type: 'region' })
+    : null;
+
+  function formatCountry(code) {
+    const clean = String(code || '').toUpperCase();
+    const flag = clean.length === 2
+      ? String.fromCodePoint(...[...clean].map(c => 127397 + c.charCodeAt(0)))
+      : '🌐';
+    let name = clean;
+    try { if (regionNames) name = regionNames.of(clean) || clean; } catch (_) {}
+    return `${flag} ${name.toUpperCase()}`;
+  }
+
+  async function detectVisitorCountry() {
+    try {
+      const res = await fetch('https://ipwho.is', { cache: 'no-store' });
+      const data = await res.json();
+      if (data && data.success && data.country_code) return String(data.country_code).toUpperCase();
+    } catch (_) {}
+    try {
+      const res2 = await fetch('https://ipapi.co', { cache: 'no-store' });
+      const data2 = await res2.json();
+      if (data2 && data2.country_code) return String(data2.country_code).toUpperCase();
+    } catch (_) {}
+    return null;
+  }
+
+  async function fetchCount(code, increment) {
+    const key = `visits-${code.toLowerCase()}`;
+    const url = `https://counterapi.dev{NAMESPACE}/${key}${increment ? '/up' : ''}`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return 0;
+      const data = await res.json();
+      return Number(data?.count) || 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+  async function updateVisitRanking() {
+    const listEl = document.getElementById('vcList');
+    if (!listEl) return;
+
+    const myCode = await detectVisitorCountry();
+    const sessionKey = 'macross_od_visit_counted_v1';
+    const alreadyCounted = sessionStorage.getItem(sessionKey) === '1';
+
+    const codes = new Set(TRACKED_COUNTRIES);
+    if (myCode && myCode.length === 2) codes.add(myCode);
+
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const tasks = [...codes].map(async (code) => {
+      const shouldInc = Boolean(!isLocal && myCode && code === myCode && !alreadyCounted);
+      const count = await fetchCount(code, shouldInc);
+      return { code, count };
+    });
+
+
+    const results = await Promise.all(tasks);
+    if (myCode && !alreadyCounted) sessionStorage.setItem(sessionKey, '1');
+
+    const top3 = results
+      .filter(item => item.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+
+    if (!top3.length) {
+      listEl.innerHTML = '<div class="vc-loading">NO TELEMETRY DATA YET</div>';
+      return;
+    }
+
+    listEl.innerHTML = top3.map((item, idx) => `
+      <div class="vc-row">
+        <span class="vc-rank top${idx + 1}">0${idx + 1}</span>
+        <span class="vc-country">${formatCountry(item.code)}</span>
+        <span class="vc-count">${item.count.toLocaleString()}</span>
+      </div>
+    `).join('');
+  }
+
+  updateVisitRanking();
+})();
