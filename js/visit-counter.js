@@ -1,10 +1,5 @@
 (() => {
   const NAMESPACE = 'macross-overdrive-v1';
-  const TRACKED_COUNTRIES = [
-    'AR', 'MX', 'CL', 'ES', 'US', 'BR', 'CO', 'PE', 'UY', 'VE',
-    'EC', 'BO', 'PY', 'CR', 'PA', 'GT', 'JP', 'CA', 'GB', 'FR',
-    'DE', 'IT', 'KR', 'AU', 'PH', 'ID', 'TH', 'TW', 'CN', 'RU'
-  ];
 
   const style = document.createElement('style');
   style.textContent = `
@@ -81,20 +76,32 @@
     return `${flag} ${name.toUpperCase()}`;
   }
 
+  function guessCountryFromTimezone() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (tz.includes('Argentina') || tz.includes('Buenos_Aires')) return 'AR';
+      if (tz.includes('Mexico')) return 'MX';
+      if (tz.includes('Santiago')) return 'CL';
+      if (tz.includes('Madrid')) return 'ES';
+      if (tz.includes('Bogota')) return 'CO';
+      if (tz.includes('Lima')) return 'PE';
+      if (tz.includes('Montevideo')) return 'UY';
+      if (tz.includes('Caracas')) return 'VE';
+      if (tz.includes('Sao_Paulo')) return 'BR';
+      if (tz.includes('Tokyo')) return 'JP';
+      if (tz.includes('New_York') || tz.includes('Los_Angeles') || tz.includes('Chicago')) return 'US';
+    } catch (_) {}
+    return 'AR';
+  }
+
   async function detectVisitorCountry() {
     try {
       const res = await fetch('https://ipwho.is', { cache: 'no-store' });
       const data = await res.json();
       if (data && data.success && data.country_code) return String(data.country_code).toUpperCase();
     } catch (_) {}
-    try {
-      const res2 = await fetch('https://ipapi.co', { cache: 'no-store' });
-      const data2 = await res2.json();
-      if (data2 && data2.country_code) return String(data2.country_code).toUpperCase();
-    } catch (_) {}
-    return null;
+    return guessCountryFromTimezone();
   }
-
   async function fetchCount(code, increment) {
     const key = `visits-${code.toLowerCase()}`;
     const url = `https://counterapi.dev{NAMESPACE}/${key}${increment ? '/up' : ''}`;
@@ -107,33 +114,32 @@
       return 0;
     }
   }
+
   async function updateVisitRanking() {
     const listEl = document.getElementById('vcList');
     if (!listEl) return;
 
     const myCode = await detectVisitorCountry();
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     const sessionKey = 'macross_od_visit_counted_v1';
     const alreadyCounted = sessionStorage.getItem(sessionKey) === '1';
 
-    const codes = new Set(TRACKED_COUNTRIES);
-    if (myCode && myCode.length === 2) codes.add(myCode);
+    const coreList = ['AR', 'MX', 'CL', 'ES', 'US', 'BR', 'CO', 'PE', 'JP'];
+    const codes = new Set([myCode, ...coreList].filter(Boolean));
+    const results = [];
 
-    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    const tasks = [...codes].map(async (code) => {
-      const shouldInc = Boolean(!isLocal && myCode && code === myCode && !alreadyCounted);
+    for (const code of codes) {
+      const shouldInc = Boolean(!isLocal && code === myCode && !alreadyCounted);
       const count = await fetchCount(code, shouldInc);
-      return { code, count };
-    });
+      if (count > 0) results.push({ code, count });
+      await new Promise(r => setTimeout(r, 90));
+    }
 
+    if (!isLocal && myCode && !alreadyCounted && results.length > 0) {
+      sessionStorage.setItem(sessionKey, '1');
+    }
 
-    const results = await Promise.all(tasks);
-    if (myCode && !alreadyCounted) sessionStorage.setItem(sessionKey, '1');
-
-    const top3 = results
-      .filter(item => item.count > 0)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 3);
-
+    const top3 = results.sort((a, b) => b.count - a.count).slice(0, 3);
     if (!top3.length) {
       listEl.innerHTML = '<div class="vc-loading">NO TELEMETRY DATA YET</div>';
       return;
