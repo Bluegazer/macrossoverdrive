@@ -103,18 +103,18 @@
     return guessCountryFromTimezone();
   }
   async function fetchCount(code, increment) {
-    const key = `visits-${code.toLowerCase()}`;
-    const url = `https://counterapi.dev{NAMESPACE}/${key}${increment ? '/up' : ''}`;
+    const key = `macross-od-visits-${code.toLowerCase()}`;
+    const action = increment ? 'hit' : 'get';
+    const url = `https://mileshilliard.com{action}/${key}`;
     try {
       const res = await fetch(url);
       if (!res.ok) return 0;
       const data = await res.json();
-      return Number(data?.count) || 0;
+      return Number(data?.value ?? data?.count) || 0;
     } catch (_) {
       return 0;
     }
   }
-
   async function updateVisitRanking() {
     const listEl = document.getElementById('vcList');
     if (!listEl) return;
