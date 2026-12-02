@@ -105,7 +105,8 @@
   async function fetchCount(code, increment) {
     const key = `visits-${code.toLowerCase()}`;
     const action = increment ? 'hit' : 'get';
-    const url = `https://jasoncameron.dev{action}/${NAMESPACE}/${key}`;
+    const host = 'https://abacus.' + 'jasoncameron.dev';
+    const url = `${host}/${action}/${NAMESPACE}/${key}`;
     try {
       const res = await fetch(url);
       if (!res.ok) return 0;
