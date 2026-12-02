@@ -1,5 +1,5 @@
 (() => {
-  const NAMESPACE = 'macross-overdrive-v1';
+  const NAMESPACE = 'macross-overdrive';
 
   const style = document.createElement('style');
   style.textContent = `
@@ -103,25 +103,26 @@
     return guessCountryFromTimezone();
   }
   async function fetchCount(code, increment) {
-    const key = `macross-od-visits-${code.toLowerCase()}`;
+    const key = `visits-${code.toLowerCase()}`;
     const action = increment ? 'hit' : 'get';
-    const url = `https://mileshilliard.com{action}/${key}`;
+    const url = `https://jasoncameron.dev{action}/${NAMESPACE}/${key}`;
     try {
       const res = await fetch(url);
       if (!res.ok) return 0;
       const data = await res.json();
-      return Number(data?.value ?? data?.count) || 0;
+      return Number(data?.value) || 0;
     } catch (_) {
       return 0;
     }
   }
+
   async function updateVisitRanking() {
     const listEl = document.getElementById('vcList');
     if (!listEl) return;
 
     const myCode = await detectVisitorCountry();
     const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    const sessionKey = 'macross_od_visit_counted_v1';
+    const sessionKey = 'macross_od_visit_counted_v2';
     const alreadyCounted = sessionStorage.getItem(sessionKey) === '1';
 
     const coreList = ['AR', 'MX', 'CL', 'ES', 'US', 'BR', 'CO', 'PE', 'JP'];
