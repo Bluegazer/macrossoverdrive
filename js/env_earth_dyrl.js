@@ -95,15 +95,11 @@ function dedupeShipMaterials(rootScene) {
     const texKey = m.map ? ('tex:' + (m.map.uuid || (m.map.image && m.map.image.src) || m.map.id))
                          : ('col:' + (m.color ? m.color.getHexString() : 'ffffff'));
     if (matPool.has(texKey)) return matPool.get(texKey);
-    let finalMat = m;
-    if (isIntegratedGpu && m.isMeshStandardMaterial) {
-      finalMat = new THREE.MeshLambertMaterial({
-        map: m.map || null,
-        color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
-        emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
-        emissiveMap: m.emissiveMap || null,
-        side: m.side
-      });
+        const finalMat = m;
+    if (isIntegratedGpu && finalMat.isMeshStandardMaterial) {
+      finalMat.roughness = 1.0;
+      finalMat.metalness = 0.0;
+      finalMat.envMap = null;
     }
     finalMat.transparent = false;
     finalMat.alphaTest = 0.5;
