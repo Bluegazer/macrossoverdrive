@@ -111,7 +111,7 @@ function sampleSouthAtariaGrid(x, z) {
 }
   
 function getTerrainHeight(x, z) {
-  if (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_2') return -9999;
+  if (typeof activeMapId !== 'undefined' && (activeMapId === 'MAPA_2' || activeMapId === 'MAPA_4')) return -9999;
   if (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_3' && typeof getInteriorTerrainHeight === 'function') return getInteriorTerrainHeight(x, z);
   const glbH = sampleSouthAtariaGrid(x, z);
   if (glbH !== null) return glbH;  
@@ -498,6 +498,11 @@ function updateEnvironment(delta) {
     if (typeof updateInteriorEnvironment === 'function') updateInteriorEnvironment(delta);
     return;
   }
+  
+  if (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_4') {
+  if (typeof updateEarthOrbitDyrlEnvironment === 'function') updateEarthOrbitDyrlEnvironment(delta);
+  return;
+}
 
   if (waterNormalTex1 && waterNormalTex2) {
     waterNormalTex1.offset.x += 0.032 * delta;
@@ -1762,6 +1767,12 @@ function switchEnvironmentMap(scene, mapId) {
   } else if (targetId === 'MAPA_3') {
     if (typeof buildMacrossInteriorEnvironment === 'function') {
       buildMacrossInteriorEnvironment(scene, mapGroup);
+    } else {
+      buildSouthAtariaEnvironment(envTarget);
+    }
+  } else if (targetId === 'MAPA_4') {
+    if (typeof buildEarthOrbitDyrlEnvironment === 'function') {
+      buildEarthOrbitDyrlEnvironment(scene, mapGroup);
     } else {
       buildSouthAtariaEnvironment(envTarget);
     }

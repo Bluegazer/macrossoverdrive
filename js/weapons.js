@@ -253,11 +253,17 @@ const impactSparkLight = new THREE.PointLight(0xffaa33, 0, 4.5);
 
 const texLoader = new THREE.TextureLoader();
 const explosionFrames = new Array();
+const explosionMaterials = new Array();
 const explosionPlaneGeo = new THREE.PlaneGeometry(4.2, 4.2);
 
 for (let i = 1; i <= 10; i++) {
-  explosionFrames.push(texLoader.load('./textures/exp' + i + '.webp'));
+  const tex = texLoader.load('./textures/exp' + i + '.webp');
+  explosionFrames.push(tex);
+  explosionMaterials.push(new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide
+  }));
 }
+
 const missileBodyGeo = new THREE.CylinderGeometry(0.022, 0.025, 0.34, 6);
 missileBodyGeo.rotateX(Math.PI / 2);
 const missileBodyMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
@@ -413,10 +419,11 @@ function setupRegultInstance(enemyObj, baseScene, animations) {
   model.updateMatrixWorld(true);
 
   enemyObj.mesh.add(model);
+  enemyObj.regultModel = model;
   enemyObj.flames = flamerList;
   enemyObj.gunMuzzles = gunMuzzles;
 
-  const clip = (animations && animations.length > 0) ? animations.at(0) : null;
+    const clip = (animations && animations.length > 0) ? animations.at(0) : null;
   if (clip) {
     enemyObj.mixer = new THREE.AnimationMixer(model);
     enemyObj.clipDuration = clip.duration;
@@ -425,6 +432,181 @@ function setupRegultInstance(enemyObj, baseScene, animations) {
     setRegultFrame(enemyObj, enemyObj.isAerial ? 0 : 24);
   }
 }
+
+const QRAU_TOTAL_FRAMES = 58;
+const qrauBeamMat = new THREE.MeshBasicMaterial({
+  map: violetLaserTex, color: 0x39ff14, transparent: true,
+  blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide
+});
+
+function setQrauFrame(enemyObj, frame) {
+  if (!enemyObj.qrauMixer || !enemyObj.qrauAction || !enemyObj.qrauClipDuration) return;
+  const clamped = Math.max(0, Math.min(QRAU_TOTAL_FRAMES, frame));
+  if (typeof enemyObj._lastQrauFrame === 'number' && Math.abs(enemyObj._lastQrauFrame - clamped) < 0.01) return;
+  enemyObj._lastQrauFrame = clamped;
+  enemyObj.qrauAction.paused = false;
+  enemyObj.qrauAction.time = (clamped / QRAU_TOTAL_FRAMES) * enemyObj.qrauClipDuration;
+  enemyObj.qrauMixer.update(0);
+  enemyObj.qrauAction.paused = true;
+}
+function setupQrauInstance(enemyObj, baseScene, animations) {
+  const model = cloneSkinnedScene(baseScene);
+  const flamerList = new Array();
+  const gunMuzzles = new Array();
+
+    let sharedQrauMat = null;
+  model.traverse((child) => {
+    if (child.isMesh) {
+      child.frustumCulled = false;
+      if (child.material) {
+        const firstMat = Array.isArray(child.material) ? child.material[0] : child.material;
+        if (!sharedQrauMat && firstMat) {
+          sharedQrauMat = firstMat;
+          sharedQrauMat.transparent = false; sharedQrauMat.alphaTest = 0.5; sharedQrauMat.opacity = 1.0;
+          sharedQrauMat.depthWrite = true; sharedQrauMat.side = THREE.FrontSide; sharedQrauMat.needsUpdate = true;
+        }
+        if (sharedQrauMat) child.material = sharedQrauMat;
+      }
+    }
+    if (child.name && child.name.includes('Flare') && typeof createPlumeMesh === 'function') {
+      const isMainBoost = child.name.startsWith('Frame19_') || child.name.startsWith('Frame20_');
+      const plume = createPlumeMesh(isMainBoost);
+      if (isMainBoost) plume.group.rotation.x = Math.PI / 2;
+      child.add(plume.group);
+      flamerList.push({ group: plume.group, outerMat: plume.mat, isMainBoost: isMainBoost });
+    }
+    if (child.name === 'Frame8_quadrun_gun_L' || child.name === 'Frame9_quadrun_gun_R') {
+      const muzzleNode = new THREE.Object3D();
+      muzzleNode.position.set(0, 0, 0.032);
+      child.add(muzzleNode);
+      gunMuzzles.push(muzzleNode);
+    }
+  });
+
+  model.scale.set(23.0, 23.0, 23.0);
+  model.position.set(0, 1.5, 0);
+  model.visible = false;
+  model.updateMatrixWorld(true);
+
+  enemyObj.mesh.add(model);
+  enemyObj.qrauModel = model;
+  enemyObj.qrauFlames = flamerList;
+  enemyObj.qrauGunMuzzles = gunMuzzles;
+  enemyObj.qrauFrame = 7;
+
+  const clip = (animations && animations.length > 0) ? animations.at(0) : null;
+  if (clip) {
+    enemyObj.qrauMixer = new THREE.AnimationMixer(model);
+    enemyObj.qrauClipDuration = clip.duration;
+    enemyObj.qrauAction = enemyObj.qrauMixer.clipAction(clip);
+    enemyObj.qrauAction.play();
+    setQrauFrame(enemyObj, 7);
+  }
+}
+
+const NOUS_TOTAL_FRAMES = 53;
+const nousPlasmaMat = new THREE.MeshBasicMaterial({
+  map: violetLaserTex, color: 0x00f5ff, transparent: true,
+  blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide
+});
+
+function setNousFrame(enemyObj, frame) {
+  if (!enemyObj.nousMixer || !enemyObj.nousAction || !enemyObj.nousClipDuration) return;
+  const clamped = Math.max(0, Math.min(NOUS_TOTAL_FRAMES, frame));
+  if (typeof enemyObj._lastNousFrame === 'number' && Math.abs(enemyObj._lastNousFrame - clamped) < 0.01) return;
+  enemyObj._lastNousFrame = clamped;
+  enemyObj.nousAction.paused = false;
+  enemyObj.nousAction.time = (clamped / NOUS_TOTAL_FRAMES) * enemyObj.nousClipDuration;
+  enemyObj.nousMixer.update(0);
+  enemyObj.nousAction.paused = true;
+}
+
+function setupNousGerInstance(enemyObj, baseScene, animations) {
+  const model = cloneSkinnedScene(baseScene);
+  const flamerList = new Array();
+  const gunMuzzles = new Array();
+
+  let sharedNousMat = null;
+  model.traverse((child) => {
+    if (child.isMesh) {
+      child.frustumCulled = false;
+      if (child.material) {
+        const firstMat = Array.isArray(child.material) ? child.material[0] : child.material;
+        if (!sharedNousMat && firstMat) {
+          sharedNousMat = firstMat;
+          sharedNousMat.transparent = false; sharedNousMat.alphaTest = 0.5; sharedNousMat.opacity = 1.0;
+          sharedNousMat.depthWrite = true; sharedNousMat.side = THREE.FrontSide; sharedNousMat.needsUpdate = true;
+        }
+        if (sharedNousMat) child.material = sharedNousMat;
+      }
+    }
+    if (child.name && child.name.includes('Flare') && typeof createPlumeMesh === 'function') {
+      const plume = createPlumeMesh(true);
+      plume.group.rotation.x = Math.PI / 2;
+      child.add(plume.group);
+      flamerList.push({ group: plume.group, outerMat: plume.mat, isMainBoost: true });
+    }
+    if (child.name === 'Frame3_noujad_shot') {
+      const cannonMuzzle = new THREE.Object3D();
+      cannonMuzzle.position.set(-0.085, 0.012, 0.0);
+      child.add(cannonMuzzle);
+      gunMuzzles.push(cannonMuzzle);
+    }
+  });
+
+  model.scale.set(22.2, 22.2, 22.2);
+  model.position.set(0, 1.45, 0);
+  model.visible = false;
+  model.updateMatrixWorld(true);
+
+  enemyObj.mesh.add(model);
+  enemyObj.nousModel = model;
+  enemyObj.nousFlames = flamerList;
+  enemyObj.nousGunMuzzles = gunMuzzles;
+  enemyObj.nousFrame = 7;
+
+  const clip = (animations && animations.length > 0) ? animations.at(0) : null;
+  if (clip) {
+    enemyObj.nousMixer = new THREE.AnimationMixer(model);
+    enemyObj.nousClipDuration = clip.duration;
+    enemyObj.nousAction = enemyObj.nousMixer.clipAction(clip);
+    enemyObj.nousAction.play();
+    setNousFrame(enemyObj, 7);
+  }
+}
+
+function getDyrlCrossfireSpawn() {
+  return new THREE.Vector3(
+    (Math.random() - 0.5) * 2400,
+    300 + Math.random() * 1100,
+    -3500 - Math.random() * 4400
+  );
+}
+
+function syncEnemyUnitVariants(mapId) {
+  const isDyrlOrbit = (mapId === 'MAPA_4');
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies.at(i);
+    const isNousSlot = isDyrlOrbit && (i >= 3);
+    e.dyrlFaction = isDyrlOrbit ? (isNousSlot ? 'ZENTRAN' : 'MELTRAN') : null;
+    if (e.regultModel) e.regultModel.visible = !isDyrlOrbit;
+    if (e.qrauModel) e.qrauModel.visible = isDyrlOrbit && !isNousSlot;
+    if (e.nousModel) e.nousModel.visible = isDyrlOrbit && isNousSlot;
+
+    if (isDyrlOrbit) {
+      e.id = isNousSlot ? ('NOUS-0' + (i - 2)) : ('QRAU-0' + (i + 1));
+      const sp = getDyrlCrossfireSpawn();
+      e.mesh.position.copy(sp);
+      e.duelAnchor = sp.clone();
+      e.duelAngle = Math.random() * Math.PI * 2;
+      e.duelTarget = null;
+      e.attackPlayerTimer = 0;
+    } else {
+      e.id = e.isAerial ? ('REG-A0' + (i + 1)) : ('REG-G0' + (i - 2));
+    }
+  }
+}
+
 function initWeaponsAndEnemies(scene, playerContainer) {
   playerContainer.add(impactSparkLight);
 
@@ -514,11 +696,30 @@ function initWeaponsAndEnemies(scene, playerContainer) {
     });
   }
 
-  if (typeof THREE.GLTFLoader === 'function') {
+    if (typeof THREE.GLTFLoader === 'function') {
     const loader = new THREE.GLTFLoader();
     loader.load('./models/regult.glb', (gltf) => {
       for (let i = 0; i < enemies.length; i++) {
         setupRegultInstance(enemies.at(i), gltf.scene, gltf.animations);
+      }
+      if (typeof syncEnemyUnitVariants === 'function') {
+        syncEnemyUnitVariants(typeof activeMapId !== 'undefined' ? activeMapId : 'MAPA_1');
+      }
+    });
+	        loader.load('./models/QRau.glb', (gltf) => {
+      for (let i = 0; i < 3 && i < enemies.length; i++) {
+        setupQrauInstance(enemies.at(i), gltf.scene, gltf.animations);
+      }
+      if (typeof syncEnemyUnitVariants === 'function') {
+        syncEnemyUnitVariants(typeof activeMapId !== 'undefined' ? activeMapId : 'MAPA_1');
+      }
+    });
+    loader.load('./models/NousGer.glb', (gltf) => {
+      for (let i = 3; i < enemies.length; i++) {
+        setupNousGerInstance(enemies.at(i), gltf.scene, gltf.animations);
+      }
+      if (typeof syncEnemyUnitVariants === 'function') {
+        syncEnemyUnitVariants(typeof activeMapId !== 'undefined' ? activeMapId : 'MAPA_1');
       }
     });
   }
@@ -610,17 +811,23 @@ function fireGunpod(scene, playerContainer, velocity) {
   muzzleFlashTimer = 0.04;
 }
 
+function fireRegultVioletLaser(scene, enemy, targetObj) {
+  const aimObj = targetObj || playerContainer;
+  const isDyrlOrbit = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_4');
+  const isNous = isDyrlOrbit && (enemy.dyrlFaction === 'ZENTRAN');
+  const isQrau = isDyrlOrbit && (enemy.dyrlFaction === 'MELTRAN');
 
-
-function fireRegultVioletLaser(scene, enemy, playerContainer) {
-  const muzzles = (enemy.gunMuzzles && enemy.gunMuzzles.length > 0) ? enemy.gunMuzzles : new Array(null, null);
+  const activeMuzzles = isNous ? enemy.nousGunMuzzles : (isQrau ? enemy.qrauGunMuzzles : enemy.gunMuzzles);
+  const activeMat = isNous ? nousPlasmaMat : ((isQrau && typeof qrauBeamMat !== 'undefined') ? qrauBeamMat : enemyBeamMat);
+  const muzzles = (activeMuzzles && activeMuzzles.length > 0) ? activeMuzzles : new Array(null, null);
 
   for (let m = 0; m < muzzles.length; m++) {
     const boltGroup = new THREE.Group();
-    const p1 = new THREE.Mesh(enemyLaserGeo, enemyBeamMat);
+    const p1 = new THREE.Mesh(enemyLaserGeo, activeMat);
     const p2 = p1.clone();
     p2.rotateZ(Math.PI / 2);
     boltGroup.add(p1, p2);
+    if (isNous) boltGroup.scale.set(2.6, 2.6, 1.9);
 
     const originPos = new THREE.Vector3();
     if (muzzles.at(m)) {
@@ -632,22 +839,27 @@ function fireRegultVioletLaser(scene, enemy, playerContainer) {
     }
 
     boltGroup.position.copy(originPos);
-    boltGroup.lookAt(playerContainer.position);
+    boltGroup.lookAt(aimObj.position);
     scene.add(boltGroup);
 
-    const dir = new THREE.Vector3().subVectors(playerContainer.position, originPos).normalize();
+    const dir = new THREE.Vector3().subVectors(aimObj.position, originPos).normalize();
     dir.x += (Math.random() - 0.5) * 0.08;
     dir.y += (Math.random() - 0.5) * 0.08;
     dir.z += (Math.random() - 0.5) * 0.08;
     dir.normalize();
 
-    enemyBullets.push({ mesh: boltGroup, vel: dir.multiplyScalar(56), life: 1.8 });
+    const spd = isNous ? 72 : 56;
+    enemyBullets.push({ mesh: boltGroup, vel: dir.multiplyScalar(spd), life: 2.2, shooterFaction: enemy.dyrlFaction || null });
   }
 
-  if (typeof playSFX === 'function') playSFX('lightLaser', 0.5, 0.1);
+  if (typeof playSFX === 'function') playSFX('lightLaser', isNous ? 0.65 : 0.5, 0.1);
 }
-function fireEnemySalvo(scene, enemy, playerContainer) {
-  const count = Math.random() < 0.65 ? 1 : 2;
+
+function fireEnemySalvo(scene, enemy, targetObj) {
+  const aimObj = targetObj || playerContainer;
+  const isDyrlOrbit = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_4');
+  const isQrau = isDyrlOrbit && (enemy.dyrlFaction === 'MELTRAN');
+  const count = isQrau ? (4 + Math.floor(Math.random() * 5)) : (isDyrlOrbit ? 2 : (Math.random() < 0.65 ? 1 : 2));
 
   for (let i = 0; i < count; i++) {
     const mGroup = new THREE.Group();
@@ -665,22 +877,25 @@ function fireEnemySalvo(scene, enemy, playerContainer) {
       .addScaledVector(rightVec, sideSpread);
 
     mGroup.position.copy(spawnPos);
-    mGroup.lookAt(playerContainer.position);
+    mGroup.lookAt(aimObj.position);
     mGroup.rotateY(Math.PI);
     scene.add(mGroup);
 
     enemyMissiles.push({
       mesh: mGroup,
       lastTailPos: spawnPos.clone(),
-      speed: 28,
+      speed: isQrau ? 35 : 28,
       life: 4.4,
-      homingTimer: 2.2,
-      isLockedOn: true,
-      minDistToPlayer: spawnPos.distanceTo(playerContainer.position),
+      homingTimer: isQrau ? 3.2 : 2.2,
+      isLockedOn: aimObj === playerContainer,
+      customTarget: (aimObj !== playerContainer) ? aimObj : null,
+      shooterFaction: enemy.dyrlFaction || null,
+      minDistToPlayer: spawnPos.distanceTo(aimObj.position),
       overshot: false
     });
   }
 }
+
 
 function pickRandomZigAngleRad() {
   const idx = Math.floor(Math.random() * ZIGZAG_ANGLES_DEG.length);
@@ -828,24 +1043,18 @@ function spawnImpactSparks(scene, camera, pos) {
     });
   }
 }
+
 function spawnExplosion(scene, camera, pos, scaleMult) {
-  if (explosionFrames.length === 0) return;
+  if (explosionMaterials.length === 0) return;
   const s = scaleMult || 1.0;
 
-  const mat = new THREE.MeshBasicMaterial({
-    map: explosionFrames.at(0),
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  });
-
-  const mesh = new THREE.Mesh(explosionPlaneGeo, mat);
+  const mesh = new THREE.Mesh(explosionPlaneGeo, explosionMaterials.at(0));
   mesh.position.copy(pos);
   mesh.scale.set(s, s, s);
   mesh.quaternion.copy(camera.quaternion);
   scene.add(mesh);
 
-  explosions.push({ mesh: mesh, mat: mat, life: 0.52, maxLife: 0.52 });
+  explosions.push({ mesh: mesh, life: 0.52, maxLife: 0.52 });
 }
 
 function damagePlayerArmor(scene, camera, playerContainer, dmg) {
@@ -934,10 +1143,28 @@ function chooseNextCityWaypoint(enemy) {
     enemy.targetLz = chosen.lz;
   }
 }
+
 function updateRegultFlames(enemy) {
+  const isDyrlOrbit = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_4');
+  const flicker = 0.85 + Math.random() * 0.35;
+
+  if (isDyrlOrbit) {
+    const isNous = (enemy.dyrlFaction === 'ZENTRAN');
+    const list = isNous ? enemy.nousFlames : enemy.qrauFlames;
+    if (list) {
+      for (let i = 0; i < list.length; i++) {
+        const f = list.at(i);
+        f.group.visible = true;
+        const len = (f.isMainBoost ? 1.65 : 0.9) * flicker;
+        f.group.scale.set(f.isMainBoost ? 1.25 : 0.85, len, f.isMainBoost ? 1.25 : 0.85);
+        f.outerMat.color.setHex(isNous ? 0x38bdf8 : (f.isMainBoost ? 0x39ff14 : 0x22d3ee));
+      }
+    }
+    return;
+  }
+
   if (!enemy.flames || enemy.flames.length === 0) return;
   const isSpaceBattle = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_2');
-  const flicker = 0.85 + Math.random() * 0.35;
   for (let i = 0; i < enemy.flames.length; i++) {
     const f = enemy.flames.at(i);
     if (enemy.isAerial || isSpaceBattle) {
@@ -952,7 +1179,8 @@ function updateRegultFlames(enemy) {
 }
 
 function updateEnemies(delta, playerContainer) {
-  const isSpaceBattle = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_2');
+  const isDyrlOrbit = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_4');
+  const isSpaceBattle = (typeof activeMapId !== 'undefined' && (activeMapId === 'MAPA_2' || isDyrlOrbit));
   const isInteriorBattle = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_3');
 
   for (let i = 0; i < enemies.length; i++) {
@@ -966,21 +1194,25 @@ function updateEnemies(delta, playerContainer) {
       if (e.respawnTimer <= 0) {
         e.hp = 3;
         e.mesh.visible = true;
-        if (!e.isAerial && !isSpaceBattle) {
+        if (isDyrlOrbit && typeof getDyrlCrossfireSpawn === 'function') {
+          const sp = getDyrlCrossfireSpawn();
+          e.mesh.position.copy(sp);
+          e.duelAnchor = sp.clone();
+          e.attackPlayerTimer = 0;
+        } else if (!e.isAerial && !isSpaceBattle) {
           if (isInteriorBattle) {
             const sp = getInteriorStreetSpawn();
             e.mesh.position.set(sp.wx, sp.wy, sp.wz);
             e.walkState = 'WALK';
             e.stateTimer = 3.5;
             chooseNextInteriorWaypoint(e);
-                    } else {
+          } else {
             e.routeIdx = 0;
             e.stuckTimer = 0;
             const glbStart = getGlbRegultRoutePoint(e, false);
             if (glbStart) {
               e.glbRouteSynced = true;
               e.mesh.position.set(glbStart.wx, glbStart.wy, glbStart.wz);
-              // Fijar el siguiente punto (índice 1) como destino hacia donde caminar
               const nextPt = getGlbRegultRoutePoint(e, true);
               if (nextPt) e.mesh.lookAt(nextPt.wx, glbStart.wy, nextPt.wz);
             }
@@ -992,6 +1224,89 @@ function updateEnemies(delta, playerContainer) {
       continue;
     }
     updateRegultFlames(e);
+
+    if (isDyrlOrbit) {
+      const isNous = (e.dyrlFaction === 'ZENTRAN');
+      const distToPlayer = e.mesh.position.distanceTo(playerContainer.position);
+
+      if (e.attackPlayerTimer > 0) e.attackPlayerTimer -= delta;
+      else if (!isPlayerDying && !isGameOver && distToPlayer < 420 && Math.random() < 0.0035) {
+        e.attackPlayerTimer = 9.0 + Math.random() * 6.0;
+      }
+
+      let aimTargetObj = null;
+      if (e.attackPlayerTimer > 0 && !isPlayerDying && !isGameOver && distToPlayer < 520) {
+        aimTargetObj = playerContainer;
+      } else {
+        let bestDistSq = Infinity;
+        for (let k = 0; k < enemies.length; k++) {
+          const other = enemies.at(k);
+          if (other === e || other.respawnTimer > 0 || other.dyrlFaction === e.dyrlFaction) continue;
+          const dSq = e.mesh.position.distanceToSquared(other.mesh.position);
+          if (dSq < bestDistSq) { bestDistSq = dSq; aimTargetObj = other.mesh; }
+        }
+      }
+
+      e.duelAngle = (e.duelAngle || 0) + e.orbitSpeed * 1.35 * delta;
+      const anchor = aimTargetObj ? aimTargetObj.position : (e.duelAnchor || e.mesh.position);
+      const dogfightR = (aimTargetObj === playerContainer) ? 72 : 115;
+      const goalX = anchor.x + Math.cos(e.duelAngle + i) * dogfightR;
+      const goalY = anchor.y + Math.sin(e.duelAngle * 1.7 + i) * 42;
+      const goalZ = anchor.z + Math.sin(e.duelAngle + i) * dogfightR;
+
+      e.mesh.position.x += (goalX - e.mesh.position.x) * Math.min(1, 0.95 * delta);
+      e.mesh.position.y += (goalY - e.mesh.position.y) * Math.min(1, 0.95 * delta);
+      e.mesh.position.z += (goalZ - e.mesh.position.z) * Math.min(1, 0.95 * delta);
+
+      const lookPt = aimTargetObj ? aimTargetObj.position : playerContainer.position;
+      e.mesh.lookAt(lookPt);
+      const aimDist = e.mesh.position.distanceTo(lookPt);
+
+      if (isNous) {
+        if (typeof e.nousFrame !== 'number') e.nousFrame = 7;
+        const inPlasmaRange = (aimTargetObj !== null && aimDist < 175);
+        const targetFrame = inPlasmaRange ? 20 : 7;
+        const animStep = 26 * delta;
+        if (e.nousFrame < targetFrame) e.nousFrame = Math.min(targetFrame, e.nousFrame + animStep);
+        else if (e.nousFrame > targetFrame) e.nousFrame = Math.max(targetFrame, e.nousFrame - animStep);
+        setNousFrame(e, e.nousFrame);
+
+        if (e.nousFrame >= 19.5 && aimTargetObj && aimDist < 175) {
+          e.nousCannonCd = (e.nousCannonCd || 0) - delta;
+          if (e.nousCannonCd <= 0) {
+            fireRegultVioletLaser(scene, e, { position: lookPt });
+            e.nousCannonCd = 1.35 + Math.random() * 0.85;
+          }
+        }
+      } else {
+        if (typeof e.qrauFrame !== 'number') e.qrauFrame = 7;
+        const inLaserRange = (aimTargetObj !== null && aimDist < 145);
+        const targetFrame = inLaserRange ? 21 : 7;
+        const animStep = 28 * delta;
+        if (e.qrauFrame < targetFrame) e.qrauFrame = Math.min(targetFrame, e.qrauFrame + animStep);
+        else if (e.qrauFrame > targetFrame) e.qrauFrame = Math.max(targetFrame, e.qrauFrame - animStep);
+        setQrauFrame(e, e.qrauFrame);
+
+        if (e.qrauFrame >= 20.5 && aimTargetObj && aimDist < 145) {
+          e.qrauLaserCd = (e.qrauLaserCd || 0) - delta;
+          if (e.qrauLaserCd <= 0) {
+            fireRegultVioletLaser(scene, e, { position: lookPt });
+            e.qrauLaserCd = 0.65 + Math.random() * 0.45;
+          }
+        }
+      }
+
+      e.fireCooldown -= delta;
+      if (e.fireCooldown <= 0) {
+        if (aimTargetObj && aimDist < 240) {
+          fireEnemySalvo(scene, e, { position: lookPt });
+          e.fireCooldown = 5.5 + Math.random() * 3.5;
+        } else {
+          e.fireCooldown = 1.2;
+        }
+      }
+      continue;
+    }
 
     if (e.isAerial || isSpaceBattle) {
       setRegultFrame(e, 0);
@@ -1014,7 +1329,6 @@ function updateEnemies(delta, playerContainer) {
       e.mesh.position.y += (goalY - e.mesh.position.y) * Math.min(1, 1.1 * delta);
       e.mesh.position.z += (goalZ - e.mesh.position.z) * Math.min(1, 0.85 * delta);
 
-      // Respetar Col_Box de edificios y SDF-1 en vuelo rasante
       if (!isSpaceBattle && typeof resolveStructureCollisions === 'function') {
         const airVel = new THREE.Vector3(
           e.mesh.position.x - prevX,
@@ -1283,13 +1597,24 @@ function updateWeapons(delta, scene, camera, playerContainer, velocity, keys) {
     eb.mesh.position.addScaledVector(eb.vel, delta);
     eb.life -= delta;
 
-    const isFriendlyBolt = (typeof mpState !== 'undefined' && mpState.active && mpState.maxPlayers === 6 && eb.team && eb.team === mpState.myTeam);
+        const isFriendlyBolt = (typeof mpState !== 'undefined' && mpState.active && mpState.maxPlayers === 6 && eb.team && eb.team === mpState.myTeam);
     let hitPlayer = false;
     if (!isFriendlyBolt && !isPlayerDying && !isGameOver && eb.mesh.position.distanceTo(playerContainer.position) < 1.15) {
       damagePlayerArmor(scene, camera, playerContainer, 9);
       hitPlayer = true;
     }
-
+    if (!hitPlayer && eb.shooterFaction) {
+      for (let j = 0; j < enemies.length; j++) {
+        const en = enemies.at(j);
+        if (en.respawnTimer > 0 || !en.dyrlFaction || en.dyrlFaction === eb.shooterFaction) continue;
+        if (eb.mesh.position.distanceTo(en.mesh.position) < 2.8) {
+          spawnImpactSparks(scene, camera, eb.mesh.position);
+          damageEnemy(scene, camera, en, 1);
+          hitPlayer = true;
+          break;
+        }
+      }
+    }
 
     if (hitPlayer || eb.life <= 0) {
       scene.remove(eb.mesh);
@@ -1332,13 +1657,27 @@ function updateWeapons(delta, scene, camera, playerContainer, velocity, keys) {
       if (playerReversing && currentDist < 18.0) turnRate = 0.40;
       else if (playerBoosting && currentDist < 14.0) turnRate = 0.85;
 
-      tmpLookMat.lookAt(em.mesh.position, playerContainer.position, new THREE.Vector3(0, 1, 0));
+          const seekGoal = (em.customTarget && em.customTarget.position) ? em.customTarget.position : playerContainer.position;
+      tmpLookMat.lookAt(em.mesh.position, seekGoal, new THREE.Vector3(0, 1, 0));
       tmpTargetQuat.setFromRotationMatrix(tmpLookMat);
       em.mesh.quaternion.slerp(tmpTargetQuat, turnRate * delta);
     } else {
       em.isLockedOn = false;
     }
 
+    if (em.shooterFaction) {
+      for (let j = 0; j < enemies.length; j++) {
+        const en = enemies.at(j);
+        if (en.respawnTimer > 0 || !en.dyrlFaction || en.dyrlFaction === em.shooterFaction) continue;
+        if (em.mesh.position.distanceTo(en.mesh.position) < 2.6) {
+          damageEnemy(scene, camera, en, 2);
+          spawnExplosion(scene, camera, em.mesh.position, 0.85);
+          em.life = 0;
+          break;
+        }
+      }
+    }
+  
     tmpForward.set(0, 0, -1).applyQuaternion(em.mesh.quaternion);
     em.speed = Math.min(46, em.speed + 8 * delta);
     em.mesh.position.addScaledVector(tmpForward, em.speed * delta);
@@ -1473,21 +1812,20 @@ function updateWeapons(delta, scene, camera, playerContainer, velocity, keys) {
     }
   }
 
-  for (let i = explosions.length - 1; i >= 0; i--) {
+    for (let i = explosions.length - 1; i >= 0; i--) {
     const ex = explosions.at(i);
     ex.life -= delta;
     ex.mesh.quaternion.copy(camera.quaternion);
 
-    const total = explosionFrames.length;
+    const total = explosionMaterials.length;
     if (total > 0) {
       const progress = 1.0 - Math.max(0, ex.life / ex.maxLife);
       const frameIndex = Math.min(total - 1, Math.floor(progress * total));
-      ex.mat.map = explosionFrames.at(frameIndex);
+      ex.mesh.material = explosionMaterials.at(frameIndex);
     }
 
     if (ex.life <= 0) {
       scene.remove(ex.mesh);
-      ex.mat.dispose();
       explosions.splice(i, 1);
     }
   }
@@ -1508,7 +1846,6 @@ function clearAllProjectiles(scene) {
 
   for (let i = explosions.length - 1; i >= 0; i--) {
     scene.remove(explosions.at(i).mesh);
-    explosions.at(i).mat.dispose();
   }
   explosions.length = 0;
 
@@ -1528,6 +1865,12 @@ function clearAllProjectiles(scene) {
 }
 
 function onEnvironmentMapChanged(mapId) {
+  if (typeof syncPlayerAircraftVariant === 'function') {
+    syncPlayerAircraftVariant(mapId);
+  }
+  if (typeof syncEnemyUnitVariants === 'function') {
+    syncEnemyUnitVariants(mapId);
+  }
   if (typeof clearAllProjectiles === 'function' && typeof scene !== 'undefined') {
     clearAllProjectiles(scene);
   }

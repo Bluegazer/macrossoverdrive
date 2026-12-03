@@ -779,15 +779,17 @@ function launchMultiplayerMatch(mapId, matchGameMode, roster) {
   if (typeof startMission === 'function') startMission();
 }
 
+function getMpValkyrieModelUrl() {
+  const m = (typeof activeMapId !== 'undefined') ? activeMapId : 'MAPA_1';
+  return (m === 'MAPA_2' || m === 'MAPA_4') ? './models/vf1ss.glb' : './models/vf1a.glb';
+}
+
 function attachClonedValkyrieToGroup(gltf, targetGroup, onReady) {
   const sourceScene = gltf.scene;
   const model = (typeof cloneSkinnedScene === 'function') ? cloneSkinnedScene(sourceScene) : sourceScene.clone(true);
-  if (!mpState._cachedVf1Scale) {
-    const box = new THREE.Box3().setFromObject(sourceScene);
-    const size = box.getSize(new THREE.Vector3()).length();
-    mpState._cachedVf1Scale = size > 0 ? (1.6 / size) : 0.022;
-  }
-  const s = mpState._cachedVf1Scale;
+  const box = new THREE.Box3().setFromObject(sourceScene);
+  const size = box.getSize(new THREE.Vector3()).length();
+  const s = size > 0 ? (1.6 / size) : 0.022;
   model.scale.set(s, s, s);
   model.rotation.y = Math.PI;
   targetGroup.add(model);
@@ -796,13 +798,16 @@ function attachClonedValkyrieToGroup(gltf, targetGroup, onReady) {
   if (clip) { mixer = new THREE.AnimationMixer(model); clipDur = clip.duration; action = mixer.clipAction(clip); action.play(); }
   if (onReady) onReady(mixer, action, clipDur);
 }
+
 function spawnRivalValkyrie() {
   const group = new THREE.Group();
   mpState.rivalMesh = group;
   if (typeof scene !== 'undefined') scene.add(group);
   if (typeof THREE.GLTFLoader !== 'function') return;
-  new THREE.GLTFLoader().load('./models/vf1a.glb', (gltf) => {
+  const modelUrl = getMpValkyrieModelUrl();
+  new THREE.GLTFLoader().load(modelUrl, (gltf) => {
     mpState.cachedValkyrieGltf = gltf;
+    mpState.cachedValkyrieUrl = modelUrl;
     attachClonedValkyrieToGroup(gltf, group, (m, a, d) => { mpState.rivalMixer = m; mpState.rivalAction = a; mpState.rivalClipDur = d; });
   });
 }
@@ -821,9 +826,10 @@ function spawnSquadronValkyrie(entry, spawnPos) {
   };
   mpState.players.set(entry.id, playerObj);
 
+  const modelUrl = getMpValkyrieModelUrl();
   const onReady = (gltf) => attachClonedValkyrieToGroup(gltf, group, (m, a, d) => { playerObj.mixer = m; playerObj.action = a; playerObj.clipDur = d; });
-  if (mpState.cachedValkyrieGltf) onReady(mpState.cachedValkyrieGltf);
-  else if (typeof THREE.GLTFLoader === 'function') new THREE.GLTFLoader().load('./models/vf1a.glb', (g) => { mpState.cachedValkyrieGltf = g; onReady(g); });
+  if (mpState.cachedValkyrieGltf && mpState.cachedValkyrieUrl === modelUrl) onReady(mpState.cachedValkyrieGltf);
+  else if (typeof THREE.GLTFLoader === 'function') new THREE.GLTFLoader().load(modelUrl, (g) => { mpState.cachedValkyrieGltf = g; mpState.cachedValkyrieUrl = modelUrl; onReady(g); });
 }
 
 function sendMpPacket(pkt) {

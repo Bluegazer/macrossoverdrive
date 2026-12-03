@@ -55,6 +55,10 @@ function finalizeStartup() {
     btnStartInitEl.style.opacity = '1';
     btnStartInitEl.focus({ preventScroll: true });
   }
+  if (window._autoStartAfterReload) {
+    window._autoStartAfterReload = false;
+    startMission();
+  }
 }
 
 sharedLoadingManager.onLoad = () => {
@@ -120,16 +124,35 @@ async function initWebGPUScene() {
   await renderer.init();
   isRendererReady = true;
 
-  switchEnvironmentMap(scene, 'MAPA_1');
-  if (typeof updateDayNightCycle === 'function') {
-    updateDayNightCycle(scene, ambientLight, hemiLight, dirLight, manualHourOffset, timeOfDayMode);
-  }
+  let bootMap = 'MAPA_1';
+  try {
+    const pendingRestartMap = sessionStorage.getItem('macrossvoxp-restart-map');
+    if (pendingRestartMap) {
+      bootMap = pendingRestartMap;
+      window._bootRestartMap = pendingRestartMap;
+      sessionStorage.removeItem('macrossvoxp-restart-map');
+      window._autoStartAfterReload = true;
+    }
+  } catch (_) {}
 
   initWeaponsAndEnemies(scene, playerContainer);
   loadPlayerModel(visualTiltGroup);
 
+  switchEnvironmentMap(scene, bootMap);
+  if (typeof updateDayNightCycle === 'function') {
+    updateDayNightCycle(scene, ambientLight, hemiLight, dirLight, manualHourOffset, timeOfDayMode);
+  }
+
   finalizeStartup();
+  setTimeout(() => {
+    if (!assetsLoaded) {
+      assetsLoaded = true;
+      finalizeStartup();
+    }
+  }, 1800);
 }
+
+
 initWebGPUScene();
 
 
@@ -237,20 +260,23 @@ if (hudStyleSelect) {
 }
 
 
-let selectedMapId = 'MAPA_1';
+let selectedMapId = window._bootRestartMap || 'MAPA_1';
 const MAP_TITLES = {
   MAPA_1: '01 // ISLA SOUTH ATARIA',
   MAPA_2: '02 // ÓRBITA DE SATURNO',
-  MAPA_3: '03 // MACROSS CITY INTERIOR (DYRL)'
+  MAPA_3: '03 // MACROSS CITY INTERIOR (DYRL)',
+  MAPA_4: '04 // ÓRBITA TERRESTRE (DYRL)'
 };
 
 const mapSelectButtons = document.querySelectorAll('.map-select-btn');
 const selectedMapTitleEl = document.getElementById('selectedMapTitle');
+mapSelectButtons.forEach((b) => b.classList.toggle('active', b.dataset.map === selectedMapId));
+if (selectedMapTitleEl) selectedMapTitleEl.textContent = MAP_TITLES[selectedMapId] || selectedMapId;
 
 mapSelectButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     const mapKey = btn.dataset.map;
-    if (!mapKey || mapKey === selectedMapId) return;
+    if (!mapKey) return;
     selectedMapId = mapKey;
     mapSelectButtons.forEach((b) => b.classList.toggle('active', b === btn));
     if (selectedMapTitleEl) selectedMapTitleEl.textContent = MAP_TITLES[mapKey] || mapKey;
@@ -259,7 +285,6 @@ mapSelectButtons.forEach((btn) => {
     }
   });
 });
-
 
 
 function visibleGamepadMenuItems() {
@@ -522,17 +547,22 @@ window.addEventListener('macross:gamepad-menu-input', event => {
     }
     return;
   }
-  if (typeof isGameOver !== 'undefined' && isGameOver) {
+  
+    if (typeof isGameOver !== 'undefined' && isGameOver) {
     if (direction === 'left' || direction === 'up') restartDeclined = false;
     if (direction === 'right' || direction === 'down') restartDeclined = true;
     if (back) restartDeclined = true;
     if (accept || back) suppressNextGamepadFrame = true;
     if (accept) {
       if (restartDeclined) returnToStartScreen();
-      else window.location.reload();
+      else {
+        try { sessionStorage.setItem('macrossvoxp-restart-map', (typeof activeMapId !== 'undefined' ? activeMapId : selectedMapId) || 'MAPA_1'); } catch (_) {}
+        window.location.reload();
+      }
     }
     return;
   }
+
 
   if (isPaused) {
     if (back || accept) {
@@ -639,7 +669,8 @@ window.addEventListener('keydown', (e) => {
       }
       return;
     }
-    if (actions.includes('restartAfterDefeat')) {
+      if (actions.includes('restartAfterDefeat')) {
+      try { sessionStorage.setItem('macrossvoxp-restart-map', (typeof activeMapId !== 'undefined' ? activeMapId : selectedMapId) || 'MAPA_1'); } catch (_) {}
       window.location.reload();
     } else if (actions.includes('menuAfterDefeat') || actions.includes('returnMenu')) {
       returnToStartScreen();
@@ -692,6 +723,7 @@ window.addEventListener('click', (e) => {
     const cy = window.innerHeight / 2;
     if (Math.abs(e.clientY - (cy + 38)) < 28) {
       if (Math.abs(e.clientX - (cx - 78)) < 55) {
+        try { sessionStorage.setItem('macrossvoxp-restart-map', (typeof activeMapId !== 'undefined' ? activeMapId : selectedMapId) || 'MAPA_1'); } catch (_) {}
         window.location.reload();
       } else if (Math.abs(e.clientX - (cx + 78)) < 55) {
         returnToStartScreen();

@@ -6,6 +6,7 @@ let collisionDamageCooldown = 0.0;
 const thrusterFlames = new Array();
 
 let mixer = null, action = null, clipDuration = 0;
+let vf1aVariant = null, vf1ssVariant = null;
 const TOTAL_FRAMES = 91;
 let currentMode = 'FIGHTER', currentFrame = 0, targetFrame = 0;
 let animSpeed = 48, isAttacking = false, isAccelerating = false, isReverseGerwalk = false;
@@ -62,12 +63,27 @@ function getClosestBattroidTarget(playerPos, trackMode = battroidTrackMode) {
 }
 
 function setModelFrame(frame) {
-  if (!mixer || !action) return;
   const clamped = Math.max(0, Math.min(TOTAL_FRAMES, frame));
-  action.paused = false;
-  action.time = (clamped / TOTAL_FRAMES) * clipDuration;
-  mixer.update(0);
-  action.paused = true;
+  [vf1aVariant, vf1ssVariant].forEach((v) => {
+    if (!v || !v.mixer || !v.action || !v.clipDuration) return;
+    v.action.paused = false;
+    v.action.time = (clamped / TOTAL_FRAMES) * v.clipDuration;
+    v.mixer.update(0);
+    v.action.paused = true;
+  });
+}
+
+function syncPlayerAircraftVariant(mapId) {
+  const m = mapId || (typeof activeMapId !== 'undefined' ? activeMapId : 'MAPA_1');
+  const useStrike = (m === 'MAPA_2' || m === 'MAPA_4') && Boolean(vf1ssVariant && vf1ssVariant.model);
+  if (vf1aVariant && vf1aVariant.model) vf1aVariant.model.visible = !useStrike;
+  if (vf1ssVariant && vf1ssVariant.model) vf1ssVariant.model.visible = useStrike;
+  if (useStrike && vf1ssVariant) {
+    mixer = vf1ssVariant.mixer; action = vf1ssVariant.action; clipDuration = vf1ssVariant.clipDuration;
+  } else if (vf1aVariant) {
+    mixer = vf1aVariant.mixer; action = vf1aVariant.action; clipDuration = vf1aVariant.clipDuration;
+  }
+  setModelFrame(currentFrame);
 }
 
 function updateButtonsUI() {
@@ -252,51 +268,63 @@ function createPlumeMesh(isMain) {
   group.add(p1, p2, p3);
   return { group: group, mat: mat };
 }
+function setupPlayerAircraftGltf(visualTiltGroup, gltf, variantKey) {
+  const model = gltf.scene;
+  model.traverse((child) => {
+    if (child.isMesh && child.material) {
+      const mats = Array.isArray(child.material) ? child.material : new Array(child.material);
+      mats.forEach((m) => {
+        m.transparent = false; m.opacity = 1.0; m.alphaTest = 0;
+        m.depthWrite = true; m.side = THREE.DoubleSide; m.needsUpdate = true;
+      });
+    }
+    if (child.name && child.name.includes('Flare')) {
+      const isMain = child.name.startsWith('Frame07_') || child.name.startsWith('Frame11_') ||
+                     child.name.startsWith('Frame25_') || child.name.startsWith('Frame26_');
+      const isBackpack = child.name.startsWith('Frame27_') || child.name.startsWith('Frame28_') || child.name.startsWith('Frame29_');
+      const plume = createPlumeMesh(isMain);
+      if (isBackpack) plume.group.rotation.x = -Math.PI / 2;
+      child.add(plume.group);
+      thrusterFlames.push({
+        group: plume.group,
+        outerMat: plume.mat,
+        name: child.name,
+        variant: variantKey,
+        isMain: isMain,
+        isBackpack: isBackpack
+      });
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()).length();
+  if (size > 0) {
+    const s = 1.6 / size;
+    model.scale.set(s, s, s);
+  }
+  model.rotation.y = Math.PI;
+  visualTiltGroup.add(model);
+
+  const clip = gltf.animations.find(() => true);
+  let vMixer = null, vAction = null, vDur = 0;
+  if (clip) {
+    vMixer = new THREE.AnimationMixer(model);
+    vDur = clip.duration;
+    vAction = vMixer.clipAction(clip);
+    vAction.play();
+  }
+  return { model: model, mixer: vMixer, action: vAction, clipDuration: vDur };
+}
+
 function loadPlayerModel(visualTiltGroup) {
   const loader = new THREE.GLTFLoader();
   loader.load('./models/vf1a.glb', (gltf) => {
-    const model = gltf.scene;
-    model.traverse((child) => {
-      if (child.isMesh && child.material) {
-        const mats = Array.isArray(child.material) ? child.material : new Array(child.material);
-        mats.forEach((m) => {
-          m.transparent = false; m.opacity = 1.0; m.alphaTest = 0;
-          m.depthWrite = true; m.side = THREE.DoubleSide; m.needsUpdate = true;
-        });
-      }
-      if (child.name && child.name.includes('Flare')) {
-        const isMain = child.name.startsWith('Frame07_') || child.name.startsWith('Frame11_');
-        const isBackpack = child.name.startsWith('Frame27_') || child.name.startsWith('Frame28_') || child.name.startsWith('Frame29_');
-        const plume = createPlumeMesh(isMain);
-        if (isBackpack) plume.group.rotation.x = -Math.PI / 2;
-        child.add(plume.group);
-        thrusterFlames.push({
-          group: plume.group,
-          outerMat: plume.mat,
-          name: child.name,
-          isMain: isMain,
-          isBackpack: isBackpack
-        });
-      }
-    });
-
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3()).length();
-    if (size > 0) {
-      const s = 1.6 / size;
-      model.scale.set(s, s, s);
-    }
-    model.rotation.y = Math.PI;
-    visualTiltGroup.add(model);
-
-    const clip = gltf.animations.find(() => true);
-    if (clip) {
-      mixer = new THREE.AnimationMixer(model);
-      clipDuration = clip.duration;
-      action = mixer.clipAction(clip);
-      action.play();
-      setModelFrame(0);
-    }
+    vf1aVariant = setupPlayerAircraftGltf(visualTiltGroup, gltf, 'VF1A');
+    syncPlayerAircraftVariant();
+  });
+  loader.load('./models/vf1ss.glb', (gltf) => {
+    vf1ssVariant = setupPlayerAircraftGltf(visualTiltGroup, gltf, 'VF1SS');
+    syncPlayerAircraftVariant();
   });
 }
 function updateThrusters(isFullStop, keys) {
@@ -326,13 +354,18 @@ function updateThrusters(isFullStop, keys) {
     mainPower = keys.ArrowUp ? 1.85 : (boosting ? 1.05 : 0.4);
   }
 
+  const activeVar = (vf1ssVariant && vf1ssVariant.model && vf1ssVariant.model.visible) ? 'VF1SS' : 'VF1A';
   const flicker = 0.88 + Math.random() * 0.28;
+
   thrusterFlames.forEach((f) => {
+    if (f.variant && f.variant !== activeVar) { f.group.visible = false; return; }
     if (isFullStop) { f.group.visible = false; return; }
+
     if (f.isMain) {
       f.group.visible = true;
-      const len = mainPower * 1.3 * flicker;
-      const wid = Math.min(1.5, 0.9 + mainPower * 0.25);
+      const packBoost = (f.name.startsWith('Frame25_') || f.name.startsWith('Frame26_')) ? 1.15 : 1.0;
+      const len = mainPower * 1.3 * packBoost * flicker;
+      const wid = Math.min(1.65, (0.9 + mainPower * 0.25) * packBoost);
       f.group.scale.set(wid, wid, len);
       f.outerMat.color.setHex(isAccelerating ? 0xea580c : 0x0284c7);
       return;
@@ -347,17 +380,21 @@ function updateThrusters(isFullStop, keys) {
       }
       return;
     }
+
     const n = f.name;
-    const isRightSide = n.startsWith('Frame05_') || n.startsWith('Frame06_') || n.startsWith('Frame12_');
-    const isLeftSide  = n.startsWith('Frame08_') || n.startsWith('Frame10_') || n.startsWith('Frame13_');
+    const isRightSide = n.startsWith('Frame05_') || n.startsWith('Frame06_') || n.startsWith('Frame12_') ||
+                        n.startsWith('Frame23_') || n.startsWith('Frame24_');
+    const isLeftSide  = n.startsWith('Frame08_') || n.startsWith('Frame10_') || n.startsWith('Frame13_') ||
+                        n.startsWith('Frame16_') || n.startsWith('Frame17_');
     const isBottom    = n.startsWith('Frame04_') || n.startsWith('Frame09_') || n.startsWith('Frame14_') || n.startsWith('Frame15_');
-    const isTop       = n.startsWith('Frame00_') || n.startsWith('Frame02_');
+    const isTop       = n.startsWith('Frame00_') || n.startsWith('Frame02_') ||
+                        n.startsWith('Frame18_') || n.startsWith('Frame22_');
 
     let fireVernier = false;
     if ((yawLeft || strafeLeft) && isRightSide) fireVernier = true;
     if ((yawRight || strafeRight) && isLeftSide) fireVernier = true;
-    if (rollLeft && (n.startsWith('Frame02_') || n.startsWith('Frame01_'))) fireVernier = true;
-    if (rollRight && (n.startsWith('Frame00_') || n.startsWith('Frame03_'))) fireVernier = true;
+    if (rollLeft && (n.startsWith('Frame02_') || n.startsWith('Frame01_') || n.startsWith('Frame22_'))) fireVernier = true;
+    if (rollRight && (n.startsWith('Frame00_') || n.startsWith('Frame03_') || n.startsWith('Frame18_'))) fireVernier = true;
     if (pushUp && isBottom) fireVernier = true;
     if (pushDown && isTop) fireVernier = true;
 
@@ -370,6 +407,7 @@ function updateThrusters(isFullStop, keys) {
     }
   });
 }
+
 function updatePlayerAnimation(delta) {
   if (mixer && Math.abs(targetFrame - currentFrame) > 0.05) {
     const direction = Math.sign(targetFrame - currentFrame);
@@ -424,7 +462,7 @@ function getDynamicGroundY(x, z) {
 
 function handlePlayerDeathSequence(delta, playerContainer, visualTiltGroup, camera, keys, hudEl, groundY) {
   updateThrusters(true, keys);
-  const isSpace = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_2');
+  const isSpace = (typeof activeMapId !== 'undefined' && (activeMapId === 'MAPA_2' || activeMapId === 'MAPA_4'));
   if (isPlayerDying) {
     deathExplosionTimer -= delta;
     if (deathExplosionTimer <= 0) {
@@ -515,7 +553,7 @@ let _lastSimHudHtml = '';
 function updatePlayerPhysics(delta, playerContainer, visualTiltGroup, camera, keys, hudEl) {
   _physForward.set(0, 0, -1).applyQuaternion(playerContainer.quaternion);
   const isFullStop = Boolean(keys.KeyX);
-  const isSpaceOrbit = (typeof activeMapId !== 'undefined' && activeMapId === 'MAPA_2');
+  const isSpaceOrbit = (typeof activeMapId !== 'undefined' && (activeMapId === 'MAPA_2' || activeMapId === 'MAPA_4'));
   const groundY = isSpaceOrbit ? -9999 : getDynamicGroundY(playerContainer.position.x, playerContainer.position.z);
 
   if (isPlayerDying || isGameOver) {

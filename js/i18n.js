@@ -6,8 +6,8 @@ const I18N_DICT = {
 	mpTitle3v3: 'COMBATE 3 VS 3', mpSub3v3: 'ESCUADRONES 3 VS 3 · ELIMINACIÓN DIRECTA (6/6)',
     mpSquadHeader: 'ESCUADRONES 3 VS 3 · ELIMINACIÓN DIRECTA', mpBlueTeam: 'ESCUADRÓN AZUL', mpRedTeam: 'ESCUADRÓN ROJO',
     mpSwitchTeam: 'CAMBIAR DE ESCUADRÓN', mpWaitPilots: 'ESPERANDO PILOTOS', mpWaitSlot: 'ESPERANDO PILOTO...', mpPilotsUnit: 'PILOTOS', mpStart3v3Btn: 'INICIAR BATALLA 3 VS 3 (6/6)', mpWaitHostBtn: 'ESPERANDO QUE EL HOST INICIE...',
-    mapLabel: 'TEATRO DE OPERACIONES', mapBtn1: 'MAPA 1', mapBtn2: 'MAPA 2', mapBtn3: 'MAPA 3',
-    map1: '01 // ISLA SOUTH ATARIA', map2: '02 // ÓRBITA DE SATURNO', map3: '03 // MACROSS CITY INTERIOR (DYRL)',
+    mapLabel: 'TEATRO DE OPERACIONES', mapBtn1: 'MAPA 1', mapBtn2: 'MAPA 2', mapBtn3: 'MAPA 3', mapBtn4: 'MAPA 4',
+    map1: '01 // ISLA SOUTH ATARIA', map2: '02 // ÓRBITA DE SATURNO', map3: '03 // MACROSS CITY INTERIOR (DYRL)', map4: '04 // ÓRBITA TERRESTRE (DYRL)',
     startHint: 'ENTER / A: ACEPTAR · CRUCETA O STICK: MOVER · B: VOLVER', backBlog: 'Regresar a la Bitácora',
     mpTitle: 'COMBATE 1 VS 1', mpSub: 'DUELO DIRECTO POR CÓDIGO DE SALA · SIN IA', mpNameLbl: 'NOMBRE DE PILOTO:',
     mpCreateTitle: '1. CREAR SALA (HOST)', mpGameModeLbl: 'MODO DE JUEGO', mpModeSim: 'SIMULADOR', mpModeArc: 'ARCADE', mpCreateBtn: 'GENERAR CÓDIGO DE SALA', mpCopyBtn: 'COPIAR',
@@ -52,8 +52,8 @@ const I18N_DICT = {
 	mpTitle3v3: '3 VS 3 COMBAT', mpSub3v3: '3 VS 3 SQUADRONS · DIRECT ELIMINATION (6/6)',
     mpSquadHeader: '3 VS 3 SQUADRONS · DIRECT ELIMINATION', mpBlueTeam: 'BLUE SQUADRON', mpRedTeam: 'RED SQUADRON',
     mpSwitchTeam: 'SWITCH SQUADRON', mpWaitPilots: 'WAITING FOR PILOTS', mpWaitSlot: 'WAITING FOR PILOT...', mpPilotsUnit: 'PILOTS', mpStart3v3Btn: 'LAUNCH 3 VS 3 BATTLE (6/6)', mpWaitHostBtn: 'WAITING FOR HOST TO START...',
-    mapLabel: 'THEATER OF OPERATIONS', mapBtn1: 'MAP 1', mapBtn2: 'MAP 2', mapBtn3: 'MAP 3',
-    map1: '01 // SOUTH ATARIA ISLAND', map2: '02 // SATURN ORBIT', map3: '03 // MACROSS CITY INTERIOR (DYRL)',
+    mapLabel: 'THEATER OF OPERATIONS', mapBtn1: 'MAP 1', mapBtn2: 'MAP 2', mapBtn3: 'MAP 3', mapBtn4: 'MAP 4',
+    map1: '01 // SOUTH ATARIA ISLAND', map2: '02 // SATURN ORBIT', map3: '03 // MACROSS CITY INTERIOR (DYRL)', map4: '04 // EARTH ORBIT (DYRL)',
     startHint: 'ENTER / A: ACCEPT · D-PAD OR STICK: MOVE · B: BACK', backBlog: 'Back to Logbook',
     mpTitle: '1 VS 1 COMBAT', mpSub: 'DIRECT ROOM CODE DUEL · NO AI', mpNameLbl: 'PILOT NAME:',
     mpCreateTitle: '1. CREATE ROOM (HOST)', mpGameModeLbl: 'GAME MODE', mpModeSim: 'SIMULATOR', mpModeArc: 'ARCADE', mpCreateBtn: 'GENERATE ROOM CODE', mpCopyBtn: 'COPY',
@@ -98,8 +98,8 @@ const I18N_DICT = {
 	mpTitle3v3: '3 VS 3 团队战', mpSub3v3: '3 VS 3 中队对抗 · 直接淘汰制 (6/6)',
     mpSquadHeader: '3 VS 3 中队对抗 · 直接淘汰制', mpBlueTeam: '蓝队中队', mpRedTeam: '红队中队',
     mpSwitchTeam: '切换中队', mpWaitPilots: '等待飞行员加入', mpWaitSlot: '等待飞行员...', mpPilotsUnit: '名飞行员', mpStart3v3Btn: '开始 3 VS 3 战斗 (6/6)', mpWaitHostBtn: '等待房主开始战斗...',
-    mapLabel: '作战区域', mapBtn1: '地图 1', mapBtn2: '地图 2', mapBtn3: '地图 3',
-    map1: '01 // 南阿塔利亚岛', map2: '02 // 土星轨道', map3: '03 // 麦克罗斯市内部 (DYRL)',
+    mapLabel: '作战区域', mapBtn1: '地图 1', mapBtn2: '地图 2', mapBtn3: '地图 3', mapBtn4: '地图 4',
+    map1: '01 // 南阿塔利亚岛', map2: '02 // 土星轨道', map3: '03 // 麦克罗斯市内部 (DYRL)', map4: '04 // 地球轨道 (DYRL)',
     startHint: 'ENTER / A: 确认 · 十字键/摇杆: 移动 · B: 返回', backBlog: '返回日志主页',
     mpTitle: '1 VS 1 在线对战', mpSub: '房间代码直连决斗 · 无AI', mpNameLbl: '飞行员代号:',
     mpCreateTitle: '1. 创建房间 (房主)', mpGameModeLbl: '游戏模式', mpModeSim: '模拟模式', mpModeArc: '街机模式', mpCreateBtn: '生成房间代码', mpCopyBtn: '复制',
@@ -145,8 +145,8 @@ const I18N_DICT = {
 	mpTitle3v3: '3 VS 3 編隊戦', mpSub3v3: '3 VS 3 中隊戦 · 撃墜サバイバル (6/6)',
     mpSquadHeader: '3 VS 3 中隊戦 · 撃墜サバイバル', mpBlueTeam: 'ブルー小隊', mpRedTeam: 'レッド小隊',
     mpSwitchTeam: '小隊を変更', mpWaitPilots: 'パイロット待機中', mpWaitSlot: 'パイロット待機中...', mpPilotsUnit: '名', mpStart3v3Btn: '3 VS 3 出撃開始 (6/6)', mpWaitHostBtn: 'ホストの開始を待機中...',
-    mapLabel: '作戦エリア', mapBtn1: 'マップ 1', mapBtn2: 'マップ 2', mapBtn3: 'マップ 3',
-    map1: '01 // 南アタリア島', map2: '02 // 土星軌道', map3: '03 // マクロス・シティ内部 (DYRL)',
+    mapLabel: '作戦エリア', mapBtn1: 'マップ 1', mapBtn2: 'マップ 2', mapBtn3: 'マップ 3', mapBtn4: 'マップ 4',
+    map1: '01 // 南アタリア島', map2: '02 // 土星軌道', map3: '03 // マクロス・シティ内部 (DYRL)', map4: '04 // 地球軌道 (DYRL)',
     startHint: 'ENTER / A: 決定 · 十字キー/スティック: 移動 · B: 戻る', backBlog: 'ログブックへ戻る',
     mpTitle: '1 VS 1 オンライン対戦', mpSub: 'ルームコード直接通信デュエル · AIなし', mpNameLbl: 'パイロット名:',
     mpCreateTitle: '1. ルーム作成 (ホスト)', mpGameModeLbl: 'ゲームモード', mpModeSim: 'シミュレーター', mpModeArc: 'アーケード', mpCreateBtn: 'ルームコード生成', mpCopyBtn: 'コピー',
@@ -329,6 +329,7 @@ function applyTranslations(langCode) {
     MAP_TITLES.MAPA_1 = t('map1');
     MAP_TITLES.MAPA_2 = t('map2');
     MAP_TITLES.MAPA_3 = t('map3');
+	MAP_TITLES.MAPA_4 = t('map4');
   }
 
   const setTxt = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
@@ -343,8 +344,12 @@ function applyTranslations(langCode) {
   setSel('[data-map="MAPA_1"]', 'mapBtn1');
   setSel('[data-map="MAPA_2"]', 'mapBtn2');
   setSel('[data-map="MAPA_3"]', 'mapBtn3');
+  setSel('[data-map="MAPA_4"]', 'mapBtn4');
   const selMap = document.getElementById('selectedMapTitle');
-  if (selMap && typeof selectedMapId !== 'undefined') selMap.textContent = t(selectedMapId === 'MAPA_2' ? 'map2' : (selectedMapId === 'MAPA_3' ? 'map3' : 'map1'));
+  if (selMap && typeof selectedMapId !== 'undefined') {
+    const mapKey = selectedMapId === 'MAPA_2' ? 'map2' : (selectedMapId === 'MAPA_3' ? 'map3' : (selectedMapId === 'MAPA_4' ? 'map4' : 'map1'));
+    selMap.textContent = t(mapKey);
+  }
   setSel('.start-hint', 'startHint');
   setTxt('btnBitacora', 'backBlog');
   setTxt('mpTitle', 'mpTitle');
@@ -374,10 +379,11 @@ function applyTranslations(langCode) {
   if (mpBoxes[1]) mpBoxes[1].textContent = t('mpJoinTitle');
 
   const mpMapSel = document.getElementById('mpMapSelect');
-  if (mpMapSel && mpMapSel.options.length >= 3) {
+  if (mpMapSel && mpMapSel.options.length >= 4) {
     mpMapSel.options[0].textContent = t('map1');
     mpMapSel.options[1].textContent = t('map2');
     mpMapSel.options[2].textContent = t('map3');
+    mpMapSel.options[3].textContent = t('map4');
   }
   const cBadge = document.getElementById('mpCountryBadge');
   if (cBadge && typeof mpState !== 'undefined') {
