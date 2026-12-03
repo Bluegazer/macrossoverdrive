@@ -10,4 +10,4 @@ El juego cuenta con diversos teatros de operaciones como la Isla South Ataria, l
 
 ## Estructura del Proyecto
 
-El repositorio distribuye su código en módulos JavaScript (`js/`), modelos 3D (`models/`), recursos de audio y el punto de entrada principal en `index.html`. Se recomienda ejecutarlo mediante un servidor web local si no se desea usar el link online.-
+El repositorio distribuye su código en módulos JavaScript (`js/`), modelos 3D (`models/`), recursos de audio y el punto de entrada principal en `index.html`. Se recomienda ejecutarlo mediante un servidor web local si no se desea usar el link online. Para jugarlo online desde este mismo repositorio, se recomienda el uso de navegadores web basados en chromium y soporte WebGPU activado.-
